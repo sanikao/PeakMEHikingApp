@@ -1,9 +1,52 @@
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
 @import 'tailwindcss';
+
+/* PeakME design tokens */
+@theme {
+  --font-sans: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+
+  --color-primary: #2e7d4f;
+  --color-primary-dark: #14402b;
+  --color-tint: #e6f2ea;
+  --color-bg: #f6f8f6;
+  --color-surface: #ffffff;
+  --color-ink: #12201a;
+  --color-ink-2: #5e6b64;
+  --color-line: #e3e9e5;
+  --color-accent: #f2a541;
+
+  --color-risk-low: #3fa66b;
+  --color-risk-moderate: #e5c14a;
+  --color-risk-high: #f08a3c;
+  --color-risk-danger: #d9483b;
+  --color-sos: #e0352b;
+
+  --text-h1: 28px;
+  --text-h1--line-height: 34px;
+  --text-h1--font-weight: 700;
+  --text-h2: 22px;
+  --text-h2--line-height: 28px;
+  --text-h2--font-weight: 600;
+  --text-body: 16px;
+  --text-body--line-height: 24px;
+  --text-caption: 13px;
+  --text-caption--line-height: 18px;
+
+  --radius-card: 16px;
+  --radius-control: 12px;
+
+  --shadow-card: 0 1px 2px rgba(18, 32, 26, 0.04), 0 6px 20px rgba(18, 32, 26, 0.06);
+  --shadow-float: 0 8px 28px rgba(20, 64, 43, 0.28);
+}
 
 @layer base {
   html {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    font-family: var(--font-sans);
   }
 
   :where(a, button, input, select, textarea, summary, [role='button'], [role='tab']):focus-visible {
@@ -21,4 +64,28 @@
       transition-duration: 0.01ms !important;
     }
   }
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes slideIn {
+  from { transform: translateX(100%); }
+  to { transform: none; }
+}
+@keyframes pulseDot {
+  0%, 100% { opacity: 0.3; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1); }
 }
