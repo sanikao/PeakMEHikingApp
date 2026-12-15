@@ -1,4 +1,5 @@
-import { createContext, useContext, useState, type ReactNode } from 'react'
+import { createContext, useContext, type ReactNode } from 'react'
+import { usePersisted } from './theme'
 
 export type Lang = 'ru' | 'en' | 'ky'
 
@@ -96,6 +97,7 @@ const dict = {
     'Бул бөлүм кийинки жаңыртууда пайда болот.',
   ],
   'btn.back': ['Назад', 'Back', 'Артка'],
+  'settings.title': ['Настройки', 'Settings', 'Жөндөөлөр'],
 } satisfies Record<string, [string, string, string]>
 
 export type TKey = keyof typeof dict
@@ -105,7 +107,7 @@ type Ctx = { lang: Lang; setLang: (l: Lang) => void; t: (k: TKey) => string }
 const LangContext = createContext<Ctx | null>(null)
 
 export function LangProvider({ children }: { children: ReactNode }) {
-  const [lang, setLang] = useState<Lang>('ru')
+  const [lang, setLang] = usePersisted<Lang>('peakme.lang', 'ru')
   const t = (k: TKey) => dict[k][idx[lang]]
   return <LangContext.Provider value={{ lang, setLang, t }}>{children}</LangContext.Provider>
 }

@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { LangProvider } from './app/i18n'
+import { ThemeProvider, usePersisted, useTheme } from './app/theme'
+import Launch from './app/screens/Launch'
+import Settings from './app/screens/Settings'
 import { NavContext, type Route, type StatusTone, type Tab } from './app/nav'
-import { HomeIndicator, StatusBar } from './app/ui'
+import { HomeIndicator, StatusBar, cx } from './app/ui'
 import Splash from './app/screens/Splash'
 import Onboarding from './app/screens/Onboarding'
 import PhoneSignIn from './app/screens/PhoneSignIn'
@@ -30,7 +33,11 @@ function useFitScale() {
 }
 
 function Prototype() {
-  const [phase, setPhase] = useState<Phase>('splash')
+  // Returning (logged-in) users get the animated launch instead of splash + onboarding
+  const [loggedIn, setLoggedIn] = usePersisted('peakme.loggedIn', false)
+  const [phase, setPhase] = useState<Phase>(() => (loggedIn ? 'main' : 'splash'))
+  const [launching, setLaunching] = useState(loggedIn)
+  const { dark } = useTheme()
   const [phone, setPhone] = useState('')
   const [tab, setTabState] = useState<Tab>('home')
   const [stack, setStack] = useState<Route[]>([])
@@ -65,10 +72,21 @@ function Prototype() {
     [],
   )
   const onSplashDone = useCallback(() => setPhase('onboarding'), [])
-  const onCodeDone = useCallback(() => setPhase('main'), [])
+  const enterApp = useCallback(() => {
+    setLoggedIn(true)
+    setPhase('main')
+  }, [setLoggedIn])
+  const onCodeDone = enterApp
+  const onLaunchDone = useCallback(() => setLaunching(false), [])
+  const logout = useCallback(() => {
+    setLoggedIn(false)
+    setStack([])
+    setTabState('home')
+    setPhase('onboarding')
+  }, [setLoggedIn])
 
   const top = stack[stack.length - 1]
-  const tone: StatusTone =
+  const baseTone: StatusTone =
     phase === 'splash' || phase === 'onboarding' ? 'light' : phase === 'main'
         ? top
           ? top.name === 'mountain'
@@ -78,9 +96,11 @@ function Prototype() {
             ? homeTone
             : 'dark'
         : 'dark'
+  // In dark theme every in-app surface is dark, so dark status-bar content flips to light.
+  const tone: StatusTone = launching ? 'light' : phase === 'main' && dark ? 'light' : baseTone
 
   return (
-    <NavContext.Provider value={{ tab, setTab, push, back, setStatusTone: setDetailTone, setHomeTone, reportScroll, barHidden, saved, toggleSaved }}>
+    <NavContext.Provider value={{ tab, setTab, push, back, setStatusTone: setDetailTone, setHomeTone, reportScroll, barHidden, saved, toggleSaved, logout }}>
       <StatusBar tone={tone} />
       {phase === 'splash' && <Splash onDone={onSplashDone} />}
       {phase === 'onboarding' && <Onboarding onStart={() => setPhase('phone')} onSignIn={() => setPhase('phone')} />}
@@ -88,7 +108,7 @@ function Prototype() {
         <PhoneSignIn
           onBack={() => setPhase('onboarding')}
           onSubmit={(d) => {
-            if (!d) return setPhase('main') // Google sign-in skips SMS
+            if (!d) return enterApp() // Google sign-in skips SMS
             setPhone(d)
             setPhase('code')
           }}
@@ -96,7 +116,7 @@ function Prototype() {
       )}
       {phase === 'code' && <SmsCode phone={phone} onBack={() => setPhase('phone')} onDone={onCodeDone} />}
       {phase === 'main' && (
-        <div className="absolute inset-0 bg-bg animate-[fadeIn_.35s_ease-out]">
+        <div className={cx('absolute inset-0 bg-bg text-ink transition-colors duration-300', !launching && 'animate-[fadeIn_.35s_ease-out]', dark && 'dark')}>
           <div key={tab} className="absolute inset-0 animate-[fadeIn_.4s_ease-out]">
             {tab === 'home' && <Home />}
             {tab === 'peaks' && <Catalog />}
@@ -105,12 +125,13 @@ function Prototype() {
           <TabBar />
           {stack.map((r, i) => (
             <div key={i} className="absolute inset-0 z-50 animate-[slideIn_.45s_cubic-bezier(.2,.8,.2,1)] shadow-[-20px_0_40px_rgba(15,31,24,0.12)]">
-              {r.name === 'mountain' ? <MountainDetail id={r.id} /> : <PlaceholderScreen title={r.title} icon={r.icon} />}
+              {r.name === 'mountain' ? <MountainDetail id={r.id} /> : r.name === 'settings' ? <Settings /> : <PlaceholderScreen title={r.title} icon={r.icon} />}
             </div>
           ))}
         </div>
       )}
-      <HomeIndicator tone={phase === 'splash' ? 'light' : 'dark'} />
+      {phase === 'main' && launching && <Launch onDone={onLaunchDone} />}
+      <HomeIndicator tone={phase === 'splash' || launching || (phase === 'main' && dark) ? 'light' : 'dark'} />
     </NavContext.Provider>
   )
 }
@@ -118,6 +139,7 @@ function Prototype() {
 export default function App() {
   const scale = useFitScale()
   return (
+    <ThemeProvider>
     <LangProvider>
       <div className="grid min-h-screen place-items-center overflow-hidden bg-[radial-gradient(ellipse_at_top,#EEF3EF,#D3DDD6)]">
         <div style={{ width: (W + BEZEL * 2) * scale, height: (H + BEZEL * 2) * scale }}>
@@ -133,5 +155,6 @@ export default function App() {
         </div>
       </div>
     </LangProvider>
+    </ThemeProvider>
   )
 }

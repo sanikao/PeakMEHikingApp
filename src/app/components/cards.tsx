@@ -22,7 +22,7 @@ export function MountainCard({ m }: { m: Mountain }) {
         <div className="flex items-start justify-between gap-3">
           <h3 className="text-[17px] leading-[22px] font-semibold text-ink">{m.name}</h3>
           <span className="flex shrink-0 items-center gap-1 text-[14px] font-semibold text-ink">
-            <Star size={14} fill="#111814" color="#111814" />
+            <Star size={14} fill="currentColor" className="text-ink" />
             {m.rating}
             <span className="font-normal text-ink-2">({m.reviews})</span>
           </span>
@@ -71,7 +71,7 @@ export function GroupCard({ g }: { g: Group }) {
   const few = g.seatsLeft <= 2
   const open = () => push({ name: 'placeholder', title: g.title, icon: 'users' })
   return (
-    <div className="rounded-card border border-hair bg-white p-4">
+    <div className="rounded-card border border-hair bg-surface p-4">
       <button onClick={open} className="flex w-full gap-3.5 text-left">
         <img src={g.photo} alt="" className="size-[72px] shrink-0 rounded-[14px] object-cover" />
         <div className="min-w-0 flex-1">
@@ -86,7 +86,7 @@ export function GroupCard({ g }: { g: Group }) {
                 <Avatar key={a} initials={a} size={22} ring />
               ))}
             </div>
-            <span className={few ? 'text-[13px] font-semibold text-[#B25E1E]' : 'text-[13px] font-medium text-ink-2'}>
+            <span className={few ? 'text-[13px] font-semibold text-[#B25E1E] dark:text-[#F0B47E]' : 'text-[13px] font-medium text-ink-2'}>
               {g.seatsLeft === 1 ? 'Осталось 1 место' : `Осталось ${g.seatsLeft} места`}
             </span>
           </div>

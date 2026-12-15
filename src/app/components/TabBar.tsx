@@ -27,7 +27,7 @@ export default function TabBar() {
     <nav
       style={{ bottom: TAB_BAR_BOTTOM, height: TAB_BAR_HEIGHT }}
       className={cx(
-        'absolute inset-x-4 z-40 flex items-center rounded-[24px] bg-white px-1.5 shadow-[0_4px_24px_rgba(15,31,24,0.10)] transition-transform duration-500 ease-[cubic-bezier(.2,.8,.2,1)]',
+        'absolute inset-x-4 z-40 flex items-center rounded-[24px] bg-elevated px-1.5 shadow-[0_4px_24px_rgba(15,31,24,0.10)] transition-transform duration-500 ease-[cubic-bezier(.2,.8,.2,1)]',
         barHidden && 'translate-y-[120px]',
       )}
     >
@@ -46,7 +46,7 @@ export default function TabBar() {
               className={cx(
                 'flex flex-col items-center justify-center rounded-[18px] transition-all duration-300 ease-out',
                 on ? 'h-[52px] w-[64px] gap-0.5' : center ? 'size-11 rounded-full' : 'size-11',
-                on && (center ? 'bg-primary text-white' : 'bg-sage text-primary-dark'),
+                on && (center ? 'bg-primary text-white' : 'bg-sage text-primary-dark dark:text-[#A8D8BC]'),
                 !on && (center ? 'bg-primary text-white' : 'text-ink-2'),
               )}
             >

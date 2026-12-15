@@ -145,7 +145,7 @@ export function IconButton({
 }) {
   const v = {
     mist: 'bg-fill text-ink',
-    outline: 'bg-white text-ink border border-hair',
+    outline: 'bg-surface text-ink border border-hair',
     glass: 'glass text-white',
     plain: 'text-ink',
     surface: 'bg-white text-ink shadow-soft',
@@ -153,7 +153,7 @@ export function IconButton({
   return (
     <button aria-label={label} onClick={onClick} style={{ width: size, height: size }} className={cx('press relative grid shrink-0 place-items-center rounded-full', v)}>
       <Icon size={20} fill={active ? 'currentColor' : 'none'} />
-      {badge && <span className="absolute right-[11px] top-[10px] size-2 rounded-full bg-sos ring-2 ring-white" />}
+      {badge && <span className="absolute right-[11px] top-[10px] size-2 rounded-full bg-sos ring-2 ring-surface" />}
     </button>
   )
 }
@@ -298,7 +298,7 @@ export function Avatar({ initials, size = 32, ring, color }: { initials: string;
   const bg = color ?? palette[(initials.charCodeAt(0) + (initials.charCodeAt(1) || 0)) % palette.length]
   return (
     <span
-      className={cx('grid shrink-0 place-items-center rounded-full font-bold text-white', ring && 'ring-2 ring-white')}
+      className={cx('grid shrink-0 place-items-center rounded-full font-bold text-white', ring && 'ring-2 ring-surface')}
       style={{ width: size, height: size, background: bg, fontSize: size * 0.36 }}
     >
       {initials}
@@ -347,13 +347,13 @@ export function ElevationProfile({ points, className, marker = true }: { points:
     <svg viewBox={`0 0 ${w} ${h}`} className={className} aria-hidden>
       <defs>
         <linearGradient id={id} x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor="#2F6B4F" stopOpacity="0.16" />
-          <stop offset="1" stopColor="#2F6B4F" stopOpacity="0" />
+          <stop offset="0" style={{ stopColor: 'var(--color-primary)', stopOpacity: 0.18 }} />
+          <stop offset="1" style={{ stopColor: 'var(--color-primary)', stopOpacity: 0 }} />
         </linearGradient>
       </defs>
       <path d={`${d} L${w} ${h} L0 ${h} Z`} fill={`url(#${id})`} />
-      <path d={d} fill="none" stroke="#2F6B4F" strokeWidth="2" strokeLinecap="round" />
-      {marker && <circle cx={peak[0]} cy={peak[1]} r="3.5" fill="#2F6B4F" stroke="#fff" strokeWidth="1.5" />}
+      <path d={d} fill="none" style={{ stroke: 'var(--color-primary)' }} strokeWidth="2" strokeLinecap="round" />
+      {marker && <circle cx={peak[0]} cy={peak[1]} r="3.5" style={{ fill: 'var(--color-primary)', stroke: 'var(--color-surface)' }} strokeWidth="1.5" />}
     </svg>
   )
 }
@@ -381,7 +381,7 @@ export function BottomSheet({ open, title, onClose, children, footer }: { open: 
       <div className="absolute inset-0 bg-night/30" onClick={onClose} />
       <div
         className={cx(
-          'absolute inset-x-0 bottom-0 rounded-t-[24px] bg-white pb-[34px] transition-transform duration-500 ease-[cubic-bezier(.2,.8,.2,1)]',
+          'absolute inset-x-0 bottom-0 rounded-t-[24px] bg-elevated pb-[34px] transition-transform duration-500 ease-[cubic-bezier(.2,.8,.2,1)]',
           open ? 'translate-y-0' : 'translate-y-full',
         )}
       >
@@ -451,12 +451,32 @@ export function Segmented<T extends string>({
           onClick={() => onChange(o.id)}
           className={cx(
             'flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full px-3 text-[13px] font-bold whitespace-nowrap transition-all duration-300',
-            value === o.id ? (tone === 'mist' ? 'bg-white text-ink shadow-[0_1px_3px_rgba(15,31,24,0.1)]' : 'bg-white text-night') : tone === 'mist' ? 'text-ink-2' : 'text-white',
+            value === o.id ? (tone === 'mist' ? 'bg-surface text-ink shadow-[0_1px_3px_rgba(15,31,24,0.1)] dark:bg-[#34403A]' : 'bg-white text-night') : tone === 'mist' ? 'text-ink-2' : 'text-white',
           )}
         >
           {o.label}
         </button>
       ))}
     </div>
+  )
+}
+
+/** iOS-style switch. */
+export function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
+  return (
+    <button
+      role="switch"
+      aria-checked={on}
+      aria-label={label}
+      onClick={() => onChange(!on)}
+      className={cx('relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors duration-300', on ? 'bg-primary' : 'bg-hair dark:bg-[#3A4540]')}
+    >
+      <span
+        className={cx(
+          'absolute top-[2px] left-[2px] size-[27px] rounded-full bg-white shadow-[0_2px_4px_rgba(0,0,0,0.2)] transition-transform duration-300 ease-[cubic-bezier(.2,.8,.2,1)]',
+          on && 'translate-x-5',
+        )}
+      />
+    </button>
   )
 }

@@ -78,7 +78,7 @@ export default function Catalog() {
           </div>
         </div>
 
-        <label className="mt-5 flex h-12 items-center gap-2.5 rounded-full border border-transparent bg-fill px-5 transition-colors focus-within:border-hair focus-within:bg-white">
+        <label className="mt-5 flex h-12 items-center gap-2.5 rounded-full border border-transparent bg-fill px-5 transition-colors focus-within:border-hair focus-within:bg-surface">
           <Search size={20} className="text-ink-2" />
           <input
             value={q}

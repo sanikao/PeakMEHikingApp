@@ -45,7 +45,7 @@ export default function Home() {
 
         {/* weather */}
         <section className="px-5 pt-6">
-          <button onClick={() => push({ name: 'mountain', id: 'aksai' })} className="press w-full rounded-card border border-hair bg-white p-5 text-left">
+          <button onClick={() => push({ name: 'mountain', id: 'aksai' })} className="press w-full rounded-card border border-hair bg-surface p-5 text-left">
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-1.5 text-[14px] font-medium text-ink-2">
                 <MapPin size={15} /> Ала-Арча · 2150 м
@@ -127,9 +127,9 @@ export default function Home() {
         </section>
 
         <section className="px-5 pt-10">
-          <div className="rounded-card border border-hair bg-white p-5">
+          <div className="rounded-card border border-hair bg-surface p-5">
             <div className="flex items-center gap-2.5">
-              <span className="grid size-9 place-items-center rounded-full bg-[#FDF1E4] text-[#B25E1E]">
+              <span className="grid size-9 place-items-center rounded-full bg-[#FDF1E4] text-[#B25E1E] dark:bg-[#3A2A1C] dark:text-[#F0B47E]">
                 <ShieldAlert size={18} />
               </span>
               <h3 className="text-section text-ink">{t('home.tip')}</h3>
@@ -147,7 +147,7 @@ export default function Home() {
         </section>
       </div>
 
-      <div className={cx('pointer-events-none absolute inset-x-0 top-0 z-20 h-[47px] bg-bg transition-shadow duration-300', scrolled && 'shadow-[0_1px_0_#E6E8E4]')} />
+      <div className={cx('pointer-events-none absolute inset-x-0 top-0 z-20 h-[47px] bg-bg transition-shadow duration-300', scrolled && 'shadow-[0_1px_0_var(--color-hair)]')} />
       <AIFab bottom={ABOVE_TAB_BAR} hidden={barHidden} expanded={!scrolled} onClick={() => push({ name: 'placeholder', title: t('ai.helper'), icon: 'sparkles' })} />
     </div>
   )

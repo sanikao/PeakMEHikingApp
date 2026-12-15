@@ -11,8 +11,8 @@ export default function PeakMap({ items }: { items: Mountain[] }) {
   const selected = items.find((m) => m.id === sel)
 
   return (
-    <div className="relative h-full overflow-hidden rounded-card bg-[#EEF1EC]">
-      <svg className="absolute inset-0 size-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
+    <div className="relative h-full overflow-hidden rounded-card bg-[#EEF1EC] dark:bg-[#151D19]">
+      <svg className="absolute inset-0 size-full dark:opacity-40" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
         {/* ridges */}
         {[18, 30, 42, 56, 70, 84].map((y, i) => (
           <path
@@ -73,18 +73,18 @@ export default function PeakMap({ items }: { items: Mountain[] }) {
         )
       })}
 
-      <div className="absolute right-3 top-3 flex flex-col overflow-hidden rounded-full border border-hair bg-white">
+      <div className="absolute right-3 top-3 flex flex-col overflow-hidden rounded-full border border-hair bg-surface">
         <button aria-label="Приблизить" className="grid size-11 place-items-center"><Plus size={18} /></button>
         <button aria-label="Отдалить" className="grid size-11 place-items-center"><Minus size={18} /></button>
       </div>
-      <button aria-label="Моё местоположение" className="absolute right-3 top-[112px] grid size-11 place-items-center rounded-full border border-hair bg-white text-ink">
+      <button aria-label="Моё местоположение" className="absolute right-3 top-[112px] grid size-11 place-items-center rounded-full border border-hair bg-surface text-ink">
         <Locate size={18} />
       </button>
 
       {selected && (
         <button
           onClick={() => push({ name: 'mountain', id: selected.id })}
-          className="press absolute inset-x-3 bottom-3 flex gap-3.5 rounded-[18px] bg-white p-2.5 text-left shadow-subtle"
+          className="press absolute inset-x-3 bottom-3 flex gap-3.5 rounded-[18px] bg-surface p-2.5 text-left shadow-subtle"
         >
           <img src={selected.photo} alt="" className="size-[88px] rounded-[14px] object-cover" />
           <div className="min-w-0 flex-1 py-0.5">

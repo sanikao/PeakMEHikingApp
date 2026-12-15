@@ -1,6 +1,8 @@
 @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&display=swap');
 @import 'tailwindcss';
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 /* PeakME design tokens — premium outdoor */
 @theme {
   --font-sans: 'Manrope', ui-sans-serif, system-ui, sans-serif;
@@ -17,6 +19,7 @@
   --color-line: #ebeee9;
   /* calm inner-app neutrals */
   --color-fill: #f2f3f0;
+  --color-elevated: #ffffff;
   --color-hair: #e6e8e4;
   --color-accent: #f4a259;
 
@@ -94,6 +97,23 @@
   }
 }
 
+/* Dark theme — applied to the in-app area only (intro screens keep their own look) */
+.dark {
+  --color-bg: #0e1411;
+  --color-surface: #18201c;
+  --color-elevated: #212a25;
+  --color-ink: #f1f4f2;
+  --color-ink-2: #9aa59f;
+  --color-primary: #4c9a72;
+  --color-primary-dark: #3e8462;
+  --color-fill: #212a25;
+  --color-hair: #2a342f;
+  --color-line: #2a342f;
+  --color-mist: #1b2a22;
+  --color-sage: #22382c;
+  color-scheme: dark;
+}
+
 @utility no-scrollbar {
   scrollbar-width: none;
   &::-webkit-scrollbar {
@@ -153,4 +173,21 @@
 @keyframes pulseDot {
   0%, 100% { opacity: 0.3; transform: scale(0.8); }
   50% { opacity: 1; transform: scale(1); }
+}
+
+/* Returning-user launch animation */
+@keyframes launchLogo {
+  from { opacity: 0; transform: scale(0.6); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes launchReveal {
+  from { max-width: 0; margin-left: 0; }
+  to { max-width: 200px; margin-left: 12px; }
+}
+@keyframes launchLetter {
+  from { opacity: 0; transform: translateX(-28px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes launchOut {
+  to { opacity: 0; visibility: hidden; }
 }

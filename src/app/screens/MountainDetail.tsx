@@ -85,7 +85,7 @@ export default function MountainDetail({ id }: { id: string }) {
           <div className="mt-1 flex items-center gap-1.5 text-[15px] text-ink-2">
             <MapPin size={15} /> {m.region} обл. · {m.area}
             <span className="mx-0.5">·</span>
-            <Star size={14} fill="#111814" color="#111814" />
+            <Star size={14} fill="currentColor" className="text-ink" />
             <span className="font-medium text-ink">{m.rating}</span>
           </div>
         </div>
@@ -168,7 +168,7 @@ export default function MountainDetail({ id }: { id: string }) {
       </div>
 
       {/* top controls: glass on the photo, solid white once scrolled */}
-      <div className={cx('absolute inset-x-0 top-0 z-30 flex h-[99px] items-end gap-2 px-4 pb-2 transition-colors duration-300', compact ? 'border-b border-hair bg-white' : 'bg-transparent')}>
+      <div className={cx('absolute inset-x-0 top-0 z-30 flex h-[99px] items-end gap-2 px-4 pb-2 transition-colors duration-300', compact ? 'border-b border-hair bg-surface' : 'bg-transparent')}>
         <IconButton icon={ChevronLeft} label={t('btn.back')} variant={compact ? 'plain' : 'glass'} onClick={back} />
         <div className={cx('min-w-0 flex-1 truncate text-center text-[16px] font-semibold text-ink transition-opacity duration-300', compact ? 'opacity-100' : 'opacity-0')}>{m.name}</div>
         <IconButton icon={Share2} label="Поделиться" variant={compact ? 'plain' : 'glass'} />
@@ -178,7 +178,7 @@ export default function MountainDetail({ id }: { id: string }) {
       <AIFab bottom={FAB_BOTTOM} expanded={y < 24} onClick={() => push({ name: 'placeholder', title: t('ai.helper'), icon: 'sparkles' })} />
 
       {/* sticky actions */}
-      <div className="absolute inset-x-0 bottom-0 z-30 flex gap-3 border-t border-hair bg-white px-5 pt-3 pb-[34px]">
+      <div className="absolute inset-x-0 bottom-0 z-30 flex gap-3 border-t border-hair bg-surface px-5 pt-3 pb-[34px]">
         <Button size="md" variant="secondary" className="flex-1" onClick={() => push({ name: 'placeholder', title: `${t('btn.findGroup')}: ${m.name}`, icon: 'users' })}>
           {t('btn.findGroup')}
         </Button>
@@ -236,7 +236,7 @@ function WeatherPreview({ day, setDay }: { day: number; setDay: (n: number) => v
   return (
     <Section title="Погода на дату">
       <DayPicker day={day} setDay={setDay} />
-      <div className="rounded-card border border-hair bg-white p-5">
+      <div className="rounded-card border border-hair bg-surface p-5">
         <div className="flex items-start justify-between">
           <div>
             <div className="text-[13px] text-ink-2">
@@ -275,7 +275,7 @@ function WeekList({ day, setDay }: { day: number; setDay: (n: number) => void })
   const max = 20
   return (
     <Section title="Прогноз на 7 дней">
-      <div className="rounded-card border border-hair bg-white px-5">
+      <div className="rounded-card border border-hair bg-surface px-5">
         {weekWeather.map((d, i) => (
           <button key={d.date} onClick={() => setDay(i)} className={cx('flex h-[52px] w-full items-center gap-3 text-left', i > 0 && 'border-t border-hair')}>
             <span className={cx('w-14 text-[15px]', i === day ? 'font-semibold text-primary' : 'text-ink')}>
@@ -324,7 +324,7 @@ function RouteCard({ r }: { r: RouteInfo }) {
   const { push } = useNav()
   const [time, ...timeUnit] = r.time.split(' ')
   return (
-    <button onClick={() => push({ name: 'placeholder', title: r.name, icon: 'calendar' })} className="press w-full rounded-card border border-hair bg-white p-5 text-left">
+    <button onClick={() => push({ name: 'placeholder', title: r.name, icon: 'calendar' })} className="press w-full rounded-card border border-hair bg-surface p-5 text-left">
       <div className="flex items-start justify-between gap-3">
         <h3 className="text-[16px] leading-[21px] font-semibold text-ink">{r.name}</h3>
         <DifficultyBadge difficulty={r.difficulty} />
@@ -359,7 +359,7 @@ function InfoBlock({ m }: { m: Mountain }) {
   ]
   return (
     <Section title="Перед выходом">
-      <div className="rounded-card border border-hair bg-white px-5">
+      <div className="rounded-card border border-hair bg-surface px-5">
         {rows.map((r, i) => (
           <div key={r.label} className={cx('flex gap-3.5 py-4', i > 0 && 'border-t border-hair')}>
             <r.icon size={20} className="mt-0.5 shrink-0 text-ink-2" />
@@ -390,7 +390,7 @@ function Reviews({ m }: { m: Mountain }) {
           <div className="text-[44px] leading-[48px] font-semibold tracking-[-0.03em] text-ink">{m.rating}</div>
           <div className="mt-1 flex gap-0.5">
             {[1, 2, 3, 4, 5].map((i) => (
-              <Star key={i} size={13} fill="#111814" color="#111814" />
+              <Star key={i} size={13} fill="currentColor" className="text-ink" />
             ))}
           </div>
           <div className="mt-1 text-[12px] text-ink-2">{m.reviews} отзывов</div>
@@ -407,7 +407,7 @@ function Reviews({ m }: { m: Mountain }) {
         </div>
       </div>
       {reviews.map((r) => (
-        <div key={r.name} className="rounded-card border border-hair bg-white p-5">
+        <div key={r.name} className="rounded-card border border-hair bg-surface p-5">
           <div className="flex items-center gap-3">
             <Avatar initials={r.name.split(' ').map((x) => x[0]).join('')} size={36} />
             <div className="flex-1">
@@ -416,7 +416,7 @@ function Reviews({ m }: { m: Mountain }) {
             </div>
             <div className="flex gap-0.5">
               {Array.from({ length: r.rating }).map((_, i) => (
-                <Star key={i} size={12} fill="#111814" color="#111814" />
+                <Star key={i} size={12} fill="currentColor" className="text-ink" />
               ))}
             </div>
           </div>

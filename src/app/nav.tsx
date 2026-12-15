@@ -5,6 +5,7 @@ export type Tab = 'home' | 'peaks' | 'map' | 'groups' | 'profile'
 /** Screens pushed on top of the tab layout. Add new routes here as screens are built. */
 export type Route =
   | { name: 'mountain'; id: string }
+  | { name: 'settings' }
   | { name: 'placeholder'; title: string; icon?: 'sparkles' | 'bell' | 'plus' | 'download' | 'shield' | 'users' | 'calendar' }
 
 export type StatusTone = 'light' | 'dark'
@@ -21,6 +22,8 @@ type NavCtx = {
   barHidden: boolean
   saved: Set<string>
   toggleSaved: (id: string) => void
+  /** Ends the session and returns to onboarding. */
+  logout: () => void
 }
 
 export const NavContext = createContext<NavCtx | null>(null)

@@ -1,4 +1,4 @@
-import { Bell, CalendarDays, ChevronLeft, Download, Map, Plus, ShieldCheck, Sparkles, UserRound, Users, type LucideIcon } from 'lucide-react'
+import { Bell, CalendarDays, Settings as SettingsIcon, ChevronLeft, Download, Map, Plus, ShieldCheck, Sparkles, UserRound, Users, type LucideIcon } from 'lucide-react'
 import { LANGS, useLang } from '../i18n'
 import { useNav, type Route, type Tab } from '../nav'
 import { TAB_SCREEN_PADDING } from '../components/TabBar'
@@ -52,13 +52,17 @@ export function PlaceholderScreen({ title, icon = 'sparkles' }: { title: string;
 /** Tabs that are not built yet. Profile already hosts the language switcher. */
 export function TabPlaceholder({ tab }: { tab: Exclude<Tab, 'home' | 'peaks'> }) {
   const { t, lang, setLang } = useLang()
+  const { push } = useNav()
   const map = { map: [Map, 'nav.map'], groups: [Users, 'nav.groups'], profile: [UserRound, 'nav.profile'] } as const
   const [Icon, key] = map[tab]
 
   if (tab === 'profile') {
     return (
-      <div className="no-scrollbar absolute inset-0 overflow-y-auto bg-bg px-5 pt-[63px]" style={{ paddingBottom: TAB_SCREEN_PADDING }}>
-        <h1 className="text-title text-ink">{t(key)}</h1>
+      <div className="no-scrollbar absolute inset-0 overflow-y-auto bg-bg px-5 pt-[59px]" style={{ paddingBottom: TAB_SCREEN_PADDING }}>
+        <div className="flex items-center justify-between">
+          <h1 className="text-title text-ink">{t(key)}</h1>
+          <IconButton icon={SettingsIcon} label={t('settings.title')} variant="outline" onClick={() => push({ name: 'settings' })} />
+        </div>
         <div className="mt-6 flex items-center gap-4">
           <Avatar initials="АТ" size={64} color="#2F6B4F" />
           <div>
