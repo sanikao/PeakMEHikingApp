@@ -11,7 +11,7 @@ export default function PeakMap({ items }: { items: Mountain[] }) {
   const selected = items.find((m) => m.id === sel)
 
   return (
-    <div className="relative h-full overflow-hidden rounded-card bg-[#E9EFE9]">
+    <div className="relative h-full overflow-hidden rounded-card bg-[#EEF1EC]">
       <svg className="absolute inset-0 size-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
         {/* ridges */}
         {[18, 30, 42, 56, 70, 84].map((y, i) => (
@@ -65,7 +65,7 @@ export default function PeakMap({ items }: { items: Mountain[] }) {
             style={{ left: `${m.coords[0]}%`, top: `${m.coords[1]}%`, zIndex: active ? 10 : 1 }}
           >
             <span
-              className={cx('grid place-items-center rounded-full border-[3px] border-white shadow-float transition-all', active ? 'size-10 bg-night' : 'size-7 bg-brand')}
+              className={cx('grid place-items-center rounded-full border-[3px] border-white shadow-[0_2px_6px_rgba(15,31,24,0.2)] transition-all', active ? 'size-10 bg-primary-dark' : 'size-7 bg-primary')}
             >
               <span className="size-2.5 rounded-full" style={{ background: riskColor[m.risk] }} />
             </span>
@@ -73,22 +73,22 @@ export default function PeakMap({ items }: { items: Mountain[] }) {
         )
       })}
 
-      <div className="glass-light absolute right-3 top-3 flex flex-col overflow-hidden rounded-full shadow-soft">
+      <div className="absolute right-3 top-3 flex flex-col overflow-hidden rounded-full border border-hair bg-white">
         <button aria-label="Приблизить" className="grid size-11 place-items-center"><Plus size={18} /></button>
         <button aria-label="Отдалить" className="grid size-11 place-items-center"><Minus size={18} /></button>
       </div>
-      <button aria-label="Моё местоположение" className="glass-light absolute right-3 top-[112px] grid size-11 place-items-center rounded-full text-primary shadow-soft">
+      <button aria-label="Моё местоположение" className="absolute right-3 top-[112px] grid size-11 place-items-center rounded-full border border-hair bg-white text-ink">
         <Locate size={18} />
       </button>
 
       {selected && (
         <button
           onClick={() => push({ name: 'mountain', id: selected.id })}
-          className="press glass-light absolute inset-x-3 bottom-3 flex gap-3.5 rounded-[20px] p-2.5 text-left shadow-float"
+          className="press absolute inset-x-3 bottom-3 flex gap-3.5 rounded-[18px] bg-white p-2.5 text-left shadow-subtle"
         >
           <img src={selected.photo} alt="" className="size-[88px] rounded-[14px] object-cover" />
           <div className="min-w-0 flex-1 py-0.5">
-            <div className="text-[17px] font-bold tracking-[-0.02em] text-ink">{selected.name}</div>
+            <div className="text-[16px] font-semibold text-ink">{selected.name}</div>
             <div className="text-caption text-ink-2">
               {selected.height.toLocaleString('ru-RU')} м · {selected.region} · {selected.duration}
             </div>

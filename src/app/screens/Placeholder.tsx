@@ -1,8 +1,8 @@
 import { Bell, CalendarDays, ChevronLeft, Download, Map, Plus, ShieldCheck, Sparkles, UserRound, Users, type LucideIcon } from 'lucide-react'
 import { LANGS, useLang } from '../i18n'
 import { useNav, type Route, type Tab } from '../nav'
-import { photos } from '../data'
-import { Avatar, Button, IconButton, Photo, Segmented, Stat } from '../ui'
+import { TAB_SCREEN_PADDING } from '../components/TabBar'
+import { Avatar, Button, IconButton, Segmented, Stat } from '../ui'
 
 const icons: Record<NonNullable<Extract<Route, { name: 'placeholder' }>['icon']>, LucideIcon> = {
   sparkles: Sparkles,
@@ -18,11 +18,11 @@ function Empty({ icon: Icon }: { icon: LucideIcon }) {
   const { t } = useLang()
   return (
     <div className="flex flex-col items-center px-10 text-center">
-      <span className="grid size-[88px] place-items-center rounded-full bg-mist text-night">
-        <Icon size={36} />
+      <span className="grid size-16 place-items-center rounded-full bg-fill text-ink-2">
+        <Icon size={28} />
       </span>
-      <h2 className="mt-6 text-h2 text-ink">{t('ph.soon')}</h2>
-      <p className="mt-2 text-[15px] leading-[22px] text-ink-2">{t('ph.text')}</p>
+      <h2 className="mt-5 text-section text-ink">{t('ph.soon')}</h2>
+      <p className="mt-1.5 text-[15px] leading-[22px] text-ink-2">{t('ph.text')}</p>
     </div>
   )
 }
@@ -34,13 +34,13 @@ export function PlaceholderScreen({ title, icon = 'sparkles' }: { title: string;
   return (
     <div className="absolute inset-0 flex flex-col bg-bg">
       <div className="px-4 pt-[52px]">
-        <IconButton icon={ChevronLeft} label={t('btn.back')} variant="mist" onClick={back} />
-        <h1 className="mt-5 px-1 text-h1 text-ink">{title}</h1>
+        <IconButton icon={ChevronLeft} label={t('btn.back')} variant="plain" onClick={back} />
+        <h1 className="mt-3 px-1 text-title text-ink">{title}</h1>
       </div>
       <div className="flex flex-1 flex-col justify-center pb-28">
         <Empty icon={icons[icon]} />
-        <div className="mt-8 px-12">
-          <Button full variant="secondary" onClick={back}>
+        <div className="mt-7 px-14">
+          <Button full size="md" variant="secondary" onClick={back}>
             {t('btn.back')}
           </Button>
         </div>
@@ -57,37 +57,34 @@ export function TabPlaceholder({ tab }: { tab: Exclude<Tab, 'home' | 'peaks'> })
 
   if (tab === 'profile') {
     return (
-      <div className="no-scrollbar absolute inset-0 overflow-y-auto bg-bg pb-[130px]">
-        <Photo src={photos.pobeda} className="h-[300px]" strength="lg">
-          <div className="absolute inset-x-5 bottom-12 flex items-end gap-4 text-white">
-            <Avatar initials="АТ" size={72} color="rgba(255,255,255,0.2)" />
-            <div>
-              <h1 className="text-[28px] leading-8 font-bold tracking-[-0.03em]">Айбек Турдубаев</h1>
-              <div className="mt-1 text-[14px] font-medium text-white/75">Бишкек · {t('nav.profile')}</div>
-            </div>
+      <div className="no-scrollbar absolute inset-0 overflow-y-auto bg-bg px-5 pt-[63px]" style={{ paddingBottom: TAB_SCREEN_PADDING }}>
+        <h1 className="text-title text-ink">{t(key)}</h1>
+        <div className="mt-6 flex items-center gap-4">
+          <Avatar initials="АТ" size={64} color="#2F6B4F" />
+          <div>
+            <div className="text-[18px] font-semibold text-ink">Айбек Турдубаев</div>
+            <div className="mt-0.5 text-[14px] text-ink-2">Бишкек</div>
           </div>
-        </Photo>
-        <div className="relative -mt-7 rounded-t-[28px] bg-bg px-5 pt-7">
-          <div className="flex justify-between">
-            <Stat value={12} label="восхождений" size={32} />
-            <Stat value={4740} unit="м" label="высшая точка" size={32} />
-            <Stat value={186} unit="км" label="пройдено" size={32} />
-          </div>
-          <div className="mt-10 text-[13px] font-semibold text-ink-2">{t('ob.lang')}</div>
-          <div className="mt-3">
-            <Segmented value={lang} onChange={setLang} options={LANGS.map((l) => ({ id: l.id, label: l.label }))} />
-          </div>
-          <div className="mt-14">
-            <Empty icon={Icon} />
-          </div>
+        </div>
+        <div className="mt-6 grid grid-cols-3 border-y border-hair py-4">
+          <Stat value={12} label="восхождений" size={22} />
+          <Stat value={4740} unit="м" label="высшая точка" size={22} />
+          <Stat value={186} unit="км" label="пройдено" size={22} />
+        </div>
+        <h2 className="mt-8 text-section text-ink">{t('ob.lang')}</h2>
+        <div className="mt-3">
+          <Segmented value={lang} onChange={setLang} options={LANGS.map((l) => ({ id: l.id, label: l.label }))} />
+        </div>
+        <div className="mt-14">
+          <Empty icon={Icon} />
         </div>
       </div>
     )
   }
 
   return (
-    <div className="absolute inset-0 flex flex-col bg-bg px-5 pt-[63px] pb-[130px]">
-      <h1 className="text-display text-ink">{t(key)}</h1>
+    <div className="absolute inset-0 flex flex-col bg-bg px-5 pt-[63px]" style={{ paddingBottom: TAB_SCREEN_PADDING }}>
+      <h1 className="text-title text-ink">{t(key)}</h1>
       <div className="flex flex-1 flex-col justify-center">
         <Empty icon={Icon} />
       </div>

@@ -15,6 +15,9 @@
   --color-ink: #111814;
   --color-ink-2: #6b756f;
   --color-line: #ebeee9;
+  /* calm inner-app neutrals */
+  --color-fill: #f2f3f0;
+  --color-hair: #e6e8e4;
   --color-accent: #f4a259;
 
   --color-risk-low: #4e9a6f;
@@ -35,17 +38,26 @@
   --text-h2--line-height: 28px;
   --text-h2--letter-spacing: -0.02em;
   --text-h2--font-weight: 700;
+  --text-title: 28px;
+  --text-title--line-height: 34px;
+  --text-title--letter-spacing: -0.02em;
+  --text-title--font-weight: 600;
+  --text-section: 18px;
+  --text-section--line-height: 24px;
+  --text-section--letter-spacing: -0.01em;
+  --text-section--font-weight: 600;
   --text-body: 16px;
   --text-body--line-height: 24px;
   --text-caption: 13px;
   --text-caption--line-height: 18px;
 
-  --radius-card: 24px;
+  --radius-card: 20px;
   --radius-control: 16px;
 
   --shadow-soft: 0 2px 6px rgba(15, 31, 24, 0.04), 0 12px 32px rgba(15, 31, 24, 0.07);
   --shadow-float: 0 12px 36px rgba(15, 31, 24, 0.22);
   --shadow-glow: 0 10px 28px rgba(47, 107, 79, 0.38);
+  --shadow-subtle: 0 1px 2px rgba(15, 31, 24, 0.04), 0 6px 20px rgba(15, 31, 24, 0.06);
 
   --animate-fade-up: fadeUp 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }

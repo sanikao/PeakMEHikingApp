@@ -35,7 +35,7 @@ function Prototype() {
   const [tab, setTabState] = useState<Tab>('home')
   const [stack, setStack] = useState<Route[]>([])
   const [detailTone, setDetailTone] = useState<StatusTone>('light')
-  const [homeTone, setHomeTone] = useState<StatusTone>('light')
+  const [homeTone, setHomeTone] = useState<StatusTone>('dark')
   const [barHidden, setBarHidden] = useState(false)
   const lastY = useRef(0)
   const [saved, setSaved] = useState<Set<string>>(new Set(['alakul']))
@@ -74,10 +74,8 @@ function Prototype() {
           ? top.name === 'mountain'
             ? detailTone
             : 'dark'
-          : tab === 'home' || tab === 'profile'
-            ? tab === 'home'
-              ? homeTone
-              : 'light'
+          : tab === 'home'
+            ? homeTone
             : 'dark'
         : 'dark'
 

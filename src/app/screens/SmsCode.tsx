@@ -71,7 +71,7 @@ export default function SmsCode({ phone, onBack, onDone }: { phone: string; onBa
         )}
       </div>
 
-      <Button full className="mt-4" disabled={code.length < LEN} onClick={onDone}>
+      <Button full variant="brand" className="mt-4" disabled={code.length < LEN} onClick={onDone}>
         {t('btn.confirm')}
       </Button>
       <p className="mt-4 text-center text-[12px] text-ink-2">Демо: подойдёт любой 4-значный код</p>

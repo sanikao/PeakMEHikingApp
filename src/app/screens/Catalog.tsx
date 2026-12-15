@@ -5,6 +5,7 @@ import { useLang, type TKey } from '../i18n'
 import { useNav } from '../nav'
 import { MountainCard } from '../components/cards'
 import PeakMap from '../components/PeakMap'
+import { ABOVE_TAB_BAR } from '../components/TabBar'
 import { BottomSheet, Button, Chip, Segmented, cx } from '../ui'
 
 type FilterKey = 'difficulty' | 'height' | 'region' | 'duration'
@@ -64,7 +65,7 @@ export default function Catalog() {
     <div className="absolute inset-0 flex flex-col bg-bg">
       <div className="px-5 pt-[63px]">
         <div className="flex items-center justify-between gap-4">
-          <h1 className="text-display text-ink">{t('nav.peaks')}</h1>
+          <h1 className="text-title text-ink">{t('nav.peaks')}</h1>
           <div className="w-[168px]">
             <Segmented
               value={view}
@@ -77,7 +78,7 @@ export default function Catalog() {
           </div>
         </div>
 
-        <label className="mt-5 flex h-[52px] items-center gap-2.5 rounded-full bg-mist px-5 transition-shadow focus-within:bg-white focus-within:shadow-soft">
+        <label className="mt-5 flex h-12 items-center gap-2.5 rounded-full border border-transparent bg-fill px-5 transition-colors focus-within:border-hair focus-within:bg-white">
           <Search size={20} className="text-ink-2" />
           <input
             value={q}
@@ -122,25 +123,25 @@ export default function Catalog() {
       </div>
 
       {view === 'list' ? (
-        <div className="no-scrollbar flex-1 overflow-y-auto px-5 pb-[120px]" onScroll={(e) => reportScroll(e.currentTarget.scrollTop)}>
+        <div className="no-scrollbar flex-1 overflow-y-auto px-5 pt-1" style={{ paddingBottom: ABOVE_TAB_BAR + 24 }} onScroll={(e) => reportScroll(e.currentTarget.scrollTop)}>
           {items.length ? (
-            <div className="flex flex-col gap-5">
+            <div className="flex flex-col gap-7">
               {items.map((m) => (
                 <MountainCard key={m.id} m={m} />
               ))}
             </div>
           ) : (
             <div className="flex flex-col items-center px-8 pt-20 text-center">
-              <span className="grid size-[72px] place-items-center rounded-full bg-mist text-night">
+              <span className="grid size-16 place-items-center rounded-full bg-fill text-ink-2">
                 <SearchX size={30} />
               </span>
-              <h3 className="mt-5 text-h2 text-ink">Ничего не нашли</h3>
+              <h3 className="mt-5 text-section text-ink">Ничего не нашли</h3>
               <p className="mt-2 text-[15px] leading-[22px] text-ink-2">Попробуйте смягчить фильтры — в этом регионе мы ещё добавляем маршруты.</p>
             </div>
           )}
         </div>
       ) : (
-        <div className="flex-1 px-5 pb-[112px]">
+        <div className="flex-1 px-5 pt-1" style={{ paddingBottom: ABOVE_TAB_BAR }}>
           <PeakMap key={items.map((m) => m.id).join()} items={items} />
         </div>
       )}
@@ -166,8 +167,8 @@ export default function Catalog() {
               const on = f[sheet].includes(o.id)
               return (
                 <button key={o.id} onClick={() => toggle(sheet, o.id)} className="flex h-14 items-center justify-between text-left">
-                  <span className={cx('text-[17px] tracking-[-0.01em] text-ink', on ? 'font-bold' : 'font-medium')}>{o.label}</span>
-                  <span className={cx('grid size-7 place-items-center rounded-full transition-colors', on ? 'bg-brand text-white' : 'bg-ink/[0.06]')}>
+                  <span className={cx('text-[16px] text-ink', on ? 'font-semibold' : 'font-normal')}>{o.label}</span>
+                  <span className={cx('grid size-7 place-items-center rounded-full transition-colors', on ? 'bg-primary text-white' : 'border border-hair')}>
                     {on && <Check size={16} strokeWidth={2.5} />}
                   </span>
                 </button>

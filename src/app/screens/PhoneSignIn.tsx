@@ -59,7 +59,7 @@ export default function PhoneSignIn({ onBack, onSubmit }: { onBack: () => void; 
       </div>
       <p className="mt-2 pl-5 text-[12px] text-ink-2">Мегаком, Beeline, О! — любой оператор Кыргызстана</p>
 
-      <Button full className="mt-6" disabled={!valid} onClick={() => onSubmit(digits)}>
+      <Button full variant="brand" className="mt-6" disabled={!valid} onClick={() => onSubmit(digits)}>
         {t('btn.getCode')}
       </Button>
       <div className="my-4 flex items-center gap-3 text-[13px] font-medium text-ink-2">

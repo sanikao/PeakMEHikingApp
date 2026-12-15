@@ -91,17 +91,18 @@ export function HomeIndicator({ tone }: { tone: StatusTone }) {
 /* ---------- Buttons ---------- */
 
 type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: 'primary' | 'secondary' | 'white' | 'glass' | 'surface' | 'ghost'
+  variant?: 'primary' | 'brand' | 'secondary' | 'white' | 'glass' | 'surface' | 'ghost'
   size?: 'lg' | 'md' | 'sm'
   icon?: LucideIcon
   full?: boolean
 }
 
-/** Pill buttons. Primary uses the brand gradient; everything else stays quiet. */
+/** Pill buttons. `primary` is the calm solid green for inner screens; `brand` (gradient) is reserved for the photo-led intro screens. */
 export function Button({ variant = 'primary', size = 'lg', icon: Icon, full, className, children, ...rest }: BtnProps) {
   const v = {
-    primary: 'bg-brand text-white shadow-glow disabled:bg-none disabled:bg-[#C9D3CD] disabled:shadow-none',
-    secondary: 'bg-sage text-night',
+    primary: 'bg-primary text-white active:bg-primary-dark disabled:bg-[#C9D3CD]',
+    brand: 'bg-brand text-white shadow-glow disabled:bg-none disabled:bg-[#C9D3CD] disabled:shadow-none',
+    secondary: 'bg-fill text-ink active:bg-hair',
     white: 'bg-white text-night shadow-float',
     glass: 'glass text-white',
     surface: 'bg-white text-ink shadow-soft',
@@ -136,14 +137,15 @@ export function IconButton({
 }: {
   icon: LucideIcon
   label: string
-  variant?: 'mist' | 'glass' | 'plain' | 'surface'
+  variant?: 'mist' | 'glass' | 'plain' | 'surface' | 'outline'
   onClick?: () => void
   badge?: boolean
   active?: boolean
   size?: number
 }) {
   const v = {
-    mist: 'bg-mist text-ink',
+    mist: 'bg-fill text-ink',
+    outline: 'bg-white text-ink border border-hair',
     glass: 'glass text-white',
     plain: 'text-ink',
     surface: 'bg-white text-ink shadow-soft',
@@ -151,27 +153,34 @@ export function IconButton({
   return (
     <button aria-label={label} onClick={onClick} style={{ width: size, height: size }} className={cx('press relative grid shrink-0 place-items-center rounded-full', v)}>
       <Icon size={20} fill={active ? 'currentColor' : 'none'} />
-      {badge && <span className="absolute right-[11px] top-[10px] size-2 rounded-full bg-accent ring-2 ring-white/80" />}
+      {badge && <span className="absolute right-[11px] top-[10px] size-2 rounded-full bg-sos ring-2 ring-white" />}
     </button>
   )
 }
 
-/** Floating AI assistant entry point, used on Home and Mountain detail. */
-export function AIFab({ onClick, bottom, hidden }: { onClick: () => void; bottom: number; hidden?: boolean }) {
+/** Floating AI assistant: 52px round green button; shows its label only while `expanded` (screen at top). */
+export function AIFab({ onClick, bottom, hidden, expanded }: { onClick: () => void; bottom: number; hidden?: boolean; expanded?: boolean }) {
   const { t } = useLang()
   return (
     <button
       onClick={onClick}
+      aria-label={t('ai.helper')}
       style={{ bottom }}
       className={cx(
-        'press absolute right-4 z-30 flex h-12 items-center gap-2 rounded-full bg-night/85 pl-1.5 pr-4 text-[14px] font-bold text-white shadow-float backdrop-blur-xl transition-all duration-500',
-        hidden && 'translate-y-[60px]',
+        'press absolute right-4 z-30 flex h-[52px] items-center overflow-hidden rounded-full bg-primary text-white shadow-[0_6px_18px_rgba(15,31,24,0.18)] transition-[translate,padding] duration-500 ease-[cubic-bezier(.2,.8,.2,1)]',
+        expanded ? 'pr-5 pl-[14px]' : 'px-[14px]',
+        hidden && 'translate-y-[80px]',
       )}
     >
-      <span className="grid size-9 place-items-center rounded-full bg-[linear-gradient(135deg,#F8C27A,#F4A259_50%,#E07B3C)] text-night">
-        <Sparkles size={18} />
+      <Sparkles size={24} className="shrink-0" />
+      <span
+        className={cx(
+          'overflow-hidden text-[14px] font-semibold whitespace-nowrap transition-all duration-500',
+          expanded ? 'ml-2 max-w-[120px] opacity-100' : 'ml-0 max-w-0 opacity-0',
+        )}
+      >
+        {t('ai.helper')}
       </span>
-      {t('ai.helper')}
     </button>
   )
 }
@@ -239,7 +248,7 @@ export function DifficultyBadge({ difficulty, tone = 'sage' }: { difficulty: Dif
     <span
       className={cx(
         'inline-flex shrink-0 items-center gap-1.5 rounded-full text-[12px] font-bold whitespace-nowrap',
-        tone === 'sage' && 'h-7 bg-mist px-2.5 text-night',
+        tone === 'sage' && 'h-7 bg-fill px-2.5 text-ink',
         tone === 'glass' && 'h-7 bg-white/15 px-2.5 text-white backdrop-blur-xl ring-1 ring-white/20',
         tone === 'plain' && 'text-current',
       )}
@@ -256,11 +265,11 @@ export function Chip({ children, active, onClick, dropdown, count }: { children:
       onClick={onClick}
       className={cx(
         'press inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-[14px] font-semibold whitespace-nowrap transition-colors duration-300',
-        active ? 'bg-night text-white' : 'bg-sage/70 text-night',
+        active ? 'bg-primary text-white' : 'bg-fill text-ink',
       )}
     >
       {children}
-      {!!count && <span className="grid size-5 place-items-center rounded-full bg-accent text-[11px] font-extrabold text-night">{count}</span>}
+      {!!count && <span className="grid size-5 place-items-center rounded-full bg-white text-[11px] font-bold text-primary">{count}</span>}
       {dropdown && (
         <svg width="10" height="10" viewBox="0 0 10 10" className="opacity-60" aria-hidden>
           <path d="M2 3.5 5 6.5 8 3.5" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
@@ -272,8 +281,8 @@ export function Chip({ children, active, onClick, dropdown, count }: { children:
 
 export function SectionHeader({ title, action, onAction }: { title: string; action?: string; onAction?: () => void }) {
   return (
-    <div className="flex items-end justify-between px-5">
-      <h2 className="text-h2 text-ink">{title}</h2>
+    <div className="flex items-center justify-between px-5">
+      <h2 className="text-section text-ink">{title}</h2>
       {action && (
         <button onClick={onAction} className="-mr-2 flex h-11 items-center gap-0.5 px-2 text-[14px] font-semibold text-ink-2">
           {action}
@@ -314,7 +323,7 @@ export function Stat({ value, unit, label, size = 28, tone = 'dark' }: { value: 
 
 /* ---------- Data viz ---------- */
 
-/** Smooth, gradient-filled elevation curve (Relive-style). */
+/** Smooth elevation curve with a soft fill. */
 export function ElevationProfile({ points, className, marker = true }: { points: number[]; className?: string; marker?: boolean }) {
   const w = 300
   const h = 90
@@ -337,24 +346,14 @@ export function ElevationProfile({ points, className, marker = true }: { points:
   return (
     <svg viewBox={`0 0 ${w} ${h}`} className={className} aria-hidden>
       <defs>
-        <linearGradient id={`${id}f`} x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor="#2F6B4F" stopOpacity="0.32" />
+        <linearGradient id={id} x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stopColor="#2F6B4F" stopOpacity="0.16" />
           <stop offset="1" stopColor="#2F6B4F" stopOpacity="0" />
         </linearGradient>
-        <linearGradient id={`${id}s`} x1="0" x2="1" y1="0" y2="0">
-          <stop offset="0" stopColor="#2F6B4F" />
-          <stop offset="0.7" stopColor="#5E9A76" />
-          <stop offset="1" stopColor="#F4A259" />
-        </linearGradient>
       </defs>
-      <path d={`${d} L${w} ${h} L0 ${h} Z`} fill={`url(#${id}f)`} />
-      <path d={d} fill="none" stroke={`url(#${id}s)`} strokeWidth="2.5" strokeLinecap="round" />
-      {marker && (
-        <>
-          <circle cx={peak[0]} cy={peak[1]} r="7" fill="#F4A259" opacity="0.25" />
-          <circle cx={peak[0]} cy={peak[1]} r="3.5" fill="#F4A259" stroke="#fff" strokeWidth="1.5" />
-        </>
-      )}
+      <path d={`${d} L${w} ${h} L0 ${h} Z`} fill={`url(#${id})`} />
+      <path d={d} fill="none" stroke="#2F6B4F" strokeWidth="2" strokeLinecap="round" />
+      {marker && <circle cx={peak[0]} cy={peak[1]} r="3.5" fill="#2F6B4F" stroke="#fff" strokeWidth="1.5" />}
     </svg>
   )
 }
@@ -379,18 +378,18 @@ export function WeatherIcon({ icon, size = 24, className, warm = true }: { icon:
 export function BottomSheet({ open, title, onClose, children, footer }: { open: boolean; title: string; onClose: () => void; children: ReactNode; footer?: ReactNode }) {
   return (
     <div className={cx('absolute inset-0 z-[60] transition-opacity duration-300', open ? 'opacity-100' : 'pointer-events-none opacity-0')}>
-      <div className="absolute inset-0 bg-night/35 backdrop-blur-[2px]" onClick={onClose} />
+      <div className="absolute inset-0 bg-night/30" onClick={onClose} />
       <div
         className={cx(
-          'glass-light absolute inset-x-0 bottom-0 rounded-t-[28px] pb-[34px] shadow-float transition-transform duration-500 ease-[cubic-bezier(.2,.8,.2,1)]',
+          'absolute inset-x-0 bottom-0 rounded-t-[24px] bg-white pb-[34px] transition-transform duration-500 ease-[cubic-bezier(.2,.8,.2,1)]',
           open ? 'translate-y-0' : 'translate-y-full',
         )}
       >
         <div className="flex justify-center pt-2.5">
-          <div className="h-1 w-9 rounded-full bg-ink/15" />
+          <div className="h-1 w-9 rounded-full bg-hair" />
         </div>
         <div className="flex items-center justify-between px-5 pt-3 pb-1">
-          <h3 className="text-h2">{title}</h3>
+          <h3 className="text-section">{title}</h3>
           <IconButton icon={X} label="Закрыть" variant="mist" size={36} onClick={onClose} />
         </div>
         <div className="px-5">{children}</div>
@@ -443,7 +442,7 @@ export function Segmented<T extends string>({
   tone?: 'mist' | 'glass'
 }) {
   return (
-    <div className={cx('flex rounded-full p-1', tone === 'mist' ? 'bg-mist' : 'glass')} role="tablist">
+    <div className={cx('flex rounded-full p-1', tone === 'mist' ? 'bg-fill' : 'glass')} role="tablist">
       {options.map((o) => (
         <button
           key={o.id}
@@ -452,7 +451,7 @@ export function Segmented<T extends string>({
           onClick={() => onChange(o.id)}
           className={cx(
             'flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full px-3 text-[13px] font-bold whitespace-nowrap transition-all duration-300',
-            value === o.id ? (tone === 'mist' ? 'bg-white text-night shadow-soft' : 'bg-white text-night') : tone === 'mist' ? 'text-ink-2' : 'text-white',
+            value === o.id ? (tone === 'mist' ? 'bg-white text-ink shadow-[0_1px_3px_rgba(15,31,24,0.1)]' : 'bg-white text-night') : tone === 'mist' ? 'text-ink-2' : 'text-white',
           )}
         >
           {o.label}
