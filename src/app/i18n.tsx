@@ -17,23 +17,12 @@ const dict = {
   'nav.profile': ['Профиль', 'Profile', 'Профиль'],
   // onboarding
   'ob.1.title': ['Исследуй горы', 'Explore the mountains', 'Тоолорду изилде'],
-  'ob.1.text': [
-    'Каталог вершин, ущелий и озёр Кыргызстана — с маршрутами, высотами и отзывами.',
-    'A catalog of Kyrgyzstan’s peaks, gorges and lakes — with routes, elevations and reviews.',
-    'Кыргызстандын чокулары, капчыгайлары жана көлдөрү — маршруттар жана пикирлер менен.',
-  ],
+  'ob.1.text': ['Каталог вершин Кыргызстана', 'Kyrgyzstan’s peaks in one catalog', 'Кыргызстандын чокулары бир жерде'],
   'ob.2.title': ['Оценивай риски', 'Assess the risks', 'Тобокелдикти баала'],
-  'ob.2.text': [
-    'ИИ анализирует погоду, высоту и сложность маршрута — и подсказывает, когда лучше выйти.',
-    'AI analyses weather, altitude and route difficulty — and tells you the best time to go.',
-    'ЖИ аба ырайын, бийиктикти жана маршруттун татаалдыгын талдайт.',
-  ],
+  'ob.2.text': ['ИИ анализирует погоду, высоту и сложность маршрута', 'AI reads weather, altitude and route difficulty', 'ЖИ аба ырайын, бийиктикти жана татаалдыкты талдайт'],
   'ob.3.title': ['Находи свою команду', 'Find your team', 'Командаңды тап'],
-  'ob.3.text': [
-    'Групповые походы с опытными гидами и попутчиками. Договаривайтесь в общем чате.',
-    'Group hikes with experienced guides and partners. Coordinate in a shared chat.',
-    'Тажрыйбалуу гиддер менен топтук жортуулдар. Жалпы чатта сүйлөшүңүз.',
-  ],
+  'ob.3.text': ['Групповые походы и чат', 'Group hikes and chat', 'Топтук жортуулдар жана чат'],
+  'ob.haveAccount': ['Уже есть аккаунт?', 'Already have an account?', 'Аккаунтуңуз барбы?'],
   'ob.lang': ['Язык приложения', 'App language', 'Тиркеменин тили'],
   'btn.start': ['Начать', 'Get started', 'Баштоо'],
   'btn.next': ['Далее', 'Next', 'Кийинки'],

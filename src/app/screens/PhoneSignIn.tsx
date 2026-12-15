@@ -1,13 +1,13 @@
 import { useState } from 'react'
-import { ChevronLeft } from 'lucide-react'
 import { useLang } from '../i18n'
-import { Button, IconButton, LogoMark } from '../ui'
+import AuthShell from '../components/AuthShell'
+import { Button } from '../ui'
 
 export const formatPhone = (d: string) => [d.slice(0, 3), d.slice(3, 6), d.slice(6, 9)].filter(Boolean).join(' ')
 
 function KgFlag() {
   return (
-    <svg width="24" height="16" viewBox="0 0 24 16" className="rounded-[3px]" aria-hidden>
+    <svg width="22" height="15" viewBox="0 0 24 16" className="rounded-[3px]" aria-hidden>
       <rect width="24" height="16" fill="#E8112D" />
       <circle cx="12" cy="8" r="4.2" fill="#FFEF00" />
       <circle cx="12" cy="8" r="2.4" fill="#E8112D" />
@@ -32,57 +32,50 @@ export default function PhoneSignIn({ onBack, onSubmit }: { onBack: () => void; 
   const valid = digits.length === 9
 
   return (
-    <div className="absolute inset-0 flex flex-col bg-surface px-4 pt-[51px] pb-[42px]">
-      <IconButton icon={ChevronLeft} label={t('btn.back')} variant="plain" onClick={onBack} />
-      <div className="mt-4 px-2">
-        <div className="grid size-14 place-items-center rounded-card bg-tint">
-          <LogoMark size={38} tone="dark" />
-        </div>
-        <h1 className="mt-6 text-h1 text-ink">{t('auth.title')}</h1>
-        <p className="mt-2 text-body text-ink-2">{t('auth.sub')}</p>
+    <AuthShell onBack={onBack}>
+      <h1 className="text-h1 text-ink">{t('auth.title')}</h1>
+      <p className="mt-2 text-[15px] leading-[22px] text-ink-2">{t('auth.sub')}</p>
 
-        <label className="mt-8 block text-caption font-bold text-ink-2" htmlFor="phone">
-          {t('auth.phone')}
-        </label>
-        <div className="mt-2 flex h-14 items-center rounded-control border-2 border-line bg-surface focus-within:border-primary transition-colors">
-          <div className="flex h-full items-center gap-2 border-r border-line pr-3 pl-4">
-            <KgFlag />
-            <span className="text-[17px] font-bold text-ink">+996</span>
-          </div>
-          <input
-            id="phone"
-            inputMode="numeric"
-            autoComplete="tel-national"
-            placeholder="700 123 456"
-            value={formatPhone(digits)}
-            onChange={(e) => setDigits(e.target.value.replace(/\D/g, '').slice(0, 9))}
-            onKeyDown={(e) => e.key === 'Enter' && valid && onSubmit(digits)}
-            className="h-full min-w-0 flex-1 bg-transparent px-3 text-[17px] font-bold tracking-wide text-ink outline-none placeholder:font-semibold placeholder:text-[#A9B3AE]"
-            style={{ outline: 'none' }}
-          />
+      <label className="mt-7 block text-[13px] font-semibold text-ink-2" htmlFor="phone">
+        {t('auth.phone')}
+      </label>
+      <div className="mt-2 flex h-14 items-center rounded-full bg-white/80 shadow-soft ring-1 ring-ink/5 transition-shadow focus-within:ring-2 focus-within:ring-primary/50">
+        <div className="flex h-full items-center gap-2 pr-2 pl-5">
+          <KgFlag />
+          <span className="text-[17px] font-semibold text-ink">+996</span>
+          <span className="ml-1 h-6 w-px bg-ink/10" />
         </div>
-        <p className="mt-2 text-caption text-ink-2">Мегаком, Beeline, О! — любой оператор Кыргызстана</p>
+        <input
+          id="phone"
+          inputMode="numeric"
+          autoComplete="tel-national"
+          placeholder="700 123 456"
+          value={formatPhone(digits)}
+          onChange={(e) => setDigits(e.target.value.replace(/\D/g, '').slice(0, 9))}
+          onKeyDown={(e) => e.key === 'Enter' && valid && onSubmit(digits)}
+          className="h-full min-w-0 flex-1 bg-transparent pr-5 pl-2 text-[17px] font-semibold tracking-[0.02em] text-ink outline-none placeholder:font-medium placeholder:text-ink-2/60"
+          style={{ outline: 'none' }}
+        />
       </div>
+      <p className="mt-2 pl-5 text-[12px] text-ink-2">Мегаком, Beeline, О! — любой оператор Кыргызстана</p>
 
-      <div className="mt-8 flex flex-col gap-4 px-2">
-        <Button full disabled={!valid} onClick={() => onSubmit(digits)}>
-          {t('btn.getCode')}
-        </Button>
-        <div className="flex items-center gap-3 text-caption font-semibold text-ink-2">
-          <span className="h-px flex-1 bg-line" />
-          {t('auth.or')}
-          <span className="h-px flex-1 bg-line" />
-        </div>
-        <Button full variant="outline" onClick={() => onSubmit('')}>
-          <GoogleG />
-          {t('btn.google')}
-        </Button>
+      <Button full className="mt-6" disabled={!valid} onClick={() => onSubmit(digits)}>
+        {t('btn.getCode')}
+      </Button>
+      <div className="my-4 flex items-center gap-3 text-[13px] font-medium text-ink-2">
+        <span className="h-px flex-1 bg-ink/10" />
+        {t('auth.or')}
+        <span className="h-px flex-1 bg-ink/10" />
       </div>
+      <Button full variant="surface" onClick={() => onSubmit('')}>
+        <GoogleG />
+        {t('btn.google')}
+      </Button>
 
-      <p className="mt-auto px-6 text-center text-caption text-ink-2">
-        Продолжая, вы принимаете <span className="font-bold text-primary-dark">Условия</span> и{' '}
-        <span className="font-bold text-primary-dark">Политику конфиденциальности</span>
+      <p className="mt-5 px-4 text-center text-[12px] leading-[17px] text-ink-2">
+        Продолжая, вы принимаете <span className="font-semibold text-ink">Условия</span> и{' '}
+        <span className="font-semibold text-ink">Политику конфиденциальности</span>
       </p>
-    </div>
+    </AuthShell>
   )
 }

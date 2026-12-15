@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { LangProvider } from './app/i18n'
 import { NavContext, type Route, type StatusTone, type Tab } from './app/nav'
 import { HomeIndicator, StatusBar } from './app/ui'
@@ -35,6 +35,9 @@ function Prototype() {
   const [tab, setTabState] = useState<Tab>('home')
   const [stack, setStack] = useState<Route[]>([])
   const [detailTone, setDetailTone] = useState<StatusTone>('light')
+  const [homeTone, setHomeTone] = useState<StatusTone>('light')
+  const [barHidden, setBarHidden] = useState(false)
+  const lastY = useRef(0)
   const [saved, setSaved] = useState<Set<string>>(new Set(['alakul']))
 
   const push = useCallback((r: Route) => setStack((s) => [...s, r]), [])
@@ -42,6 +45,15 @@ function Prototype() {
   const setTab = useCallback((t: Tab) => {
     setStack([])
     setTabState(t)
+    setBarHidden(false)
+    lastY.current = 0
+  }, [])
+  // floating tab bar: hide while scrolling down, reveal on scroll up
+  const reportScroll = useCallback((y: number) => {
+    const dy = y - lastY.current
+    if (Math.abs(dy) < 6) return
+    setBarHidden(dy > 0 && y > 80)
+    lastY.current = y
   }, [])
   const toggleSaved = useCallback(
     (id: string) =>
@@ -57,10 +69,20 @@ function Prototype() {
 
   const top = stack[stack.length - 1]
   const tone: StatusTone =
-    phase === 'splash' || phase === 'onboarding' ? 'light' : phase === 'main' && top?.name === 'mountain' ? detailTone : 'dark'
+    phase === 'splash' || phase === 'onboarding' ? 'light' : phase === 'main'
+        ? top
+          ? top.name === 'mountain'
+            ? detailTone
+            : 'dark'
+          : tab === 'home' || tab === 'profile'
+            ? tab === 'home'
+              ? homeTone
+              : 'light'
+            : 'dark'
+        : 'dark'
 
   return (
-    <NavContext.Provider value={{ tab, setTab, push, back, setStatusTone: setDetailTone, saved, toggleSaved }}>
+    <NavContext.Provider value={{ tab, setTab, push, back, setStatusTone: setDetailTone, setHomeTone, reportScroll, barHidden, saved, toggleSaved }}>
       <StatusBar tone={tone} />
       {phase === 'splash' && <Splash onDone={onSplashDone} />}
       {phase === 'onboarding' && <Onboarding onStart={() => setPhase('phone')} onSignIn={() => setPhase('phone')} />}
@@ -77,12 +99,14 @@ function Prototype() {
       {phase === 'code' && <SmsCode phone={phone} onBack={() => setPhase('phone')} onDone={onCodeDone} />}
       {phase === 'main' && (
         <div className="absolute inset-0 bg-bg animate-[fadeIn_.35s_ease-out]">
-          {tab === 'home' && <Home />}
-          {tab === 'peaks' && <Catalog />}
-          {(tab === 'map' || tab === 'groups' || tab === 'profile') && <TabPlaceholder tab={tab} />}
+          <div key={tab} className="absolute inset-0 animate-[fadeIn_.4s_ease-out]">
+            {tab === 'home' && <Home />}
+            {tab === 'peaks' && <Catalog />}
+            {(tab === 'map' || tab === 'groups' || tab === 'profile') && <TabPlaceholder tab={tab} />}
+          </div>
           <TabBar />
           {stack.map((r, i) => (
-            <div key={i} className="absolute inset-0 z-50 animate-[slideIn_.32s_cubic-bezier(.2,.8,.2,1)]">
+            <div key={i} className="absolute inset-0 z-50 animate-[slideIn_.45s_cubic-bezier(.2,.8,.2,1)] shadow-[-20px_0_40px_rgba(15,31,24,0.12)]">
               {r.name === 'mountain' ? <MountainDetail id={r.id} /> : <PlaceholderScreen title={r.title} icon={r.icon} />}
             </div>
           ))}
@@ -97,10 +121,10 @@ export default function App() {
   const scale = useFitScale()
   return (
     <LangProvider>
-      <div className="grid min-h-screen place-items-center overflow-hidden bg-[radial-gradient(ellipse_at_top,#E6F2EA,#CBD8CF)]">
+      <div className="grid min-h-screen place-items-center overflow-hidden bg-[radial-gradient(ellipse_at_top,#EEF3EF,#D3DDD6)]">
         <div style={{ width: (W + BEZEL * 2) * scale, height: (H + BEZEL * 2) * scale }}>
           <div
-            className="origin-top-left rounded-[64px] bg-[#0E1612] shadow-[0_40px_80px_rgba(20,64,43,0.35)]"
+            className="origin-top-left rounded-[64px] bg-[#0F1F18] shadow-[0_40px_80px_rgba(15,31,24,0.35)]"
             style={{ width: W + BEZEL * 2, height: H + BEZEL * 2, padding: BEZEL, transform: `scale(${scale})` }}
           >
             <div className="relative overflow-hidden rounded-[52px] bg-bg font-sans text-ink" style={{ width: W, height: H }}>

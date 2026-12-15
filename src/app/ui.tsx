@@ -1,6 +1,6 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react'
 import {
-  ChevronDown,
+  ChevronRight,
   Cloud,
   CloudLightning,
   CloudRain,
@@ -20,26 +20,32 @@ export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Bool
 /* ---------- Brand ---------- */
 
 export function LogoMark({ size = 64, tone = 'light' }: { size?: number; tone?: 'light' | 'dark' }) {
-  const mountain = tone === 'light' ? '#FFFFFF' : '#14402B'
-  const snow = tone === 'light' ? '#14402B' : '#FFFFFF'
+  const mountain = tone === 'light' ? '#FFFFFF' : '#0F1F18'
+  const snow = tone === 'light' ? '#0F1F18' : '#FFFFFF'
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" fill="none" aria-hidden>
       <path d="M3 56 L22 29 L29 38 L39 23 L61 56 Z" fill={mountain} />
-      <path d="M39 23 L33.5 31.2 L36.5 30 L39 33 L41.8 29.6 L44.4 31 Z" fill={snow} opacity={0.9} />
-      <path d="M22 29 L18.2 34.4 L20.6 33.6 L22.6 35.6 L24.6 33 Z" fill={snow} opacity={0.9} />
-      <path
-        d="M39 21.5 C39 21.5 30.5 14.6 30.5 9.8 A8.5 8.5 0 0 1 47.5 9.8 C47.5 14.6 39 21.5 39 21.5 Z"
-        fill="#F2A541"
-      />
-      <circle cx="39" cy="9.8" r="3.2" fill={tone === 'light' ? '#14402B' : '#FFFFFF'} />
+      <path d="M39 23 L33.5 31.2 L36.5 30 L39 33 L41.8 29.6 L44.4 31 Z" fill={snow} opacity={0.85} />
+      <path d="M22 29 L18.2 34.4 L20.6 33.6 L22.6 35.6 L24.6 33 Z" fill={snow} opacity={0.85} />
+      <path d="M39 21.5 C39 21.5 30.5 14.6 30.5 9.8 A8.5 8.5 0 0 1 47.5 9.8 C47.5 14.6 39 21.5 39 21.5 Z" fill="#F4A259" />
+      <circle cx="39" cy="9.8" r="3.2" fill={snow} />
     </svg>
   )
 }
 
 export function Wordmark({ className, tone = 'light' }: { className?: string; tone?: 'light' | 'dark' }) {
   return (
-    <span className={cx('font-extrabold tracking-tight', tone === 'light' ? 'text-white' : 'text-primary-dark', className)}>
+    <span className={cx('font-extrabold tracking-[-0.03em]', tone === 'light' ? 'text-white' : 'text-night', className)}>
       Peak<span className="text-accent">ME</span>
+    </span>
+  )
+}
+
+export function Logo({ tone = 'light', size = 28 }: { tone?: 'light' | 'dark'; size?: number }) {
+  return (
+    <span className="flex items-center gap-1.5">
+      <LogoMark size={size} tone={tone} />
+      <Wordmark tone={tone} className="text-[19px]" />
     </span>
   )
 }
@@ -49,7 +55,7 @@ export function Wordmark({ className, tone = 'light' }: { className?: string; to
 export function StatusBar({ tone }: { tone: StatusTone }) {
   const c = tone === 'light' ? 'text-white' : 'text-ink'
   return (
-    <div className={cx('pointer-events-none absolute inset-x-0 top-0 z-[65] flex h-[47px] items-center justify-between px-8 pt-1', c)}>
+    <div className={cx('pointer-events-none absolute inset-x-0 top-0 z-[65] flex h-[47px] items-center justify-between px-8 pt-1 transition-colors duration-300', c)}>
       <span className="w-[54px] text-center text-[16px] font-semibold">9:41</span>
       <div className="flex items-center gap-1.5">
         <svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor" aria-hidden>
@@ -85,25 +91,27 @@ export function HomeIndicator({ tone }: { tone: StatusTone }) {
 /* ---------- Buttons ---------- */
 
 type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: 'primary' | 'secondary' | 'ghost' | 'light' | 'outline'
-  size?: 'md' | 'lg' | 'sm'
+  variant?: 'primary' | 'secondary' | 'white' | 'glass' | 'surface' | 'ghost'
+  size?: 'lg' | 'md' | 'sm'
   icon?: LucideIcon
   full?: boolean
 }
 
+/** Pill buttons. Primary uses the brand gradient; everything else stays quiet. */
 export function Button({ variant = 'primary', size = 'lg', icon: Icon, full, className, children, ...rest }: BtnProps) {
   const v = {
-    primary: 'bg-primary text-white shadow-[0_6px_16px_rgba(46,125,79,0.28)] active:bg-primary-dark disabled:bg-[#B9C7BF] disabled:shadow-none',
-    secondary: 'bg-tint text-primary-dark active:bg-[#d4e8db]',
-    outline: 'bg-surface text-ink border border-line active:bg-bg',
-    ghost: 'text-primary-dark active:bg-tint',
-    light: 'bg-white text-primary-dark active:bg-white/90',
+    primary: 'bg-brand text-white shadow-glow disabled:bg-none disabled:bg-[#C9D3CD] disabled:shadow-none',
+    secondary: 'bg-sage text-night',
+    white: 'bg-white text-night shadow-float',
+    glass: 'glass text-white',
+    surface: 'bg-white text-ink shadow-soft',
+    ghost: 'text-night',
   }[variant]
-  const s = { lg: 'h-14 px-6 text-[16px]', md: 'h-12 px-5 text-[15px]', sm: 'h-11 px-4 text-[14px]' }[size]
+  const s = { lg: 'h-14 px-7 text-[16px]', md: 'h-[52px] px-6 text-[15px]', sm: 'h-11 px-5 text-[14px]' }[size]
   return (
     <button
       className={cx(
-        'inline-flex items-center justify-center gap-2 rounded-control font-bold transition-colors disabled:cursor-not-allowed',
+        'press inline-flex items-center justify-center gap-2 rounded-full font-bold tracking-[-0.01em] disabled:cursor-not-allowed disabled:active:scale-100',
         v,
         s,
         full && 'w-full',
@@ -111,7 +119,7 @@ export function Button({ variant = 'primary', size = 'lg', icon: Icon, full, cla
       )}
       {...rest}
     >
-      {Icon && <Icon size={size === 'sm' ? 18 : 20} strokeWidth={2.2} />}
+      {Icon && <Icon size={size === 'sm' ? 18 : 20} />}
       {children}
     </button>
   )
@@ -120,42 +128,48 @@ export function Button({ variant = 'primary', size = 'lg', icon: Icon, full, cla
 export function IconButton({
   icon: Icon,
   label,
-  variant = 'surface',
+  variant = 'mist',
   onClick,
   badge,
   active,
+  size = 44,
 }: {
   icon: LucideIcon
   label: string
-  variant?: 'surface' | 'glass' | 'plain'
+  variant?: 'mist' | 'glass' | 'plain' | 'surface'
   onClick?: () => void
   badge?: boolean
   active?: boolean
+  size?: number
 }) {
   const v = {
-    surface: 'bg-surface text-ink shadow-card',
-    glass: 'bg-black/30 text-white backdrop-blur-md border border-white/20',
+    mist: 'bg-mist text-ink',
+    glass: 'glass text-white',
     plain: 'text-ink',
+    surface: 'bg-white text-ink shadow-soft',
   }[variant]
   return (
-    <button aria-label={label} onClick={onClick} className={cx('relative grid size-11 shrink-0 place-items-center rounded-full transition-transform active:scale-95', v)}>
-      <Icon size={20} strokeWidth={2} fill={active ? 'currentColor' : 'none'} />
-      {badge && <span className="absolute right-[11px] top-[10px] size-2.5 rounded-full border-2 border-white bg-sos" />}
+    <button aria-label={label} onClick={onClick} style={{ width: size, height: size }} className={cx('press relative grid shrink-0 place-items-center rounded-full', v)}>
+      <Icon size={20} fill={active ? 'currentColor' : 'none'} />
+      {badge && <span className="absolute right-[11px] top-[10px] size-2 rounded-full bg-accent ring-2 ring-white/80" />}
     </button>
   )
 }
 
 /** Floating AI assistant entry point, used on Home and Mountain detail. */
-export function AIFab({ onClick, bottom }: { onClick: () => void; bottom: number }) {
+export function AIFab({ onClick, bottom, hidden }: { onClick: () => void; bottom: number; hidden?: boolean }) {
   const { t } = useLang()
   return (
     <button
       onClick={onClick}
       style={{ bottom }}
-      className="absolute right-4 z-30 flex h-12 items-center gap-2 rounded-full bg-primary-dark pl-3.5 pr-4 text-[14px] font-bold text-white shadow-float active:scale-[0.97] transition-transform"
+      className={cx(
+        'press absolute right-4 z-30 flex h-12 items-center gap-2 rounded-full bg-night/85 pl-1.5 pr-4 text-[14px] font-bold text-white shadow-float backdrop-blur-xl transition-all duration-500',
+        hidden && 'translate-y-[60px]',
+      )}
     >
-      <span className="grid size-7 place-items-center rounded-full bg-accent text-primary-dark">
-        <Sparkles size={16} strokeWidth={2.4} />
+      <span className="grid size-9 place-items-center rounded-full bg-[linear-gradient(135deg,#F8C27A,#F4A259_50%,#E07B3C)] text-night">
+        <Sparkles size={18} />
       </span>
       {t('ai.helper')}
     </button>
@@ -165,24 +179,41 @@ export function AIFab({ onClick, bottom }: { onClick: () => void; bottom: number
 /* ---------- Badges & chips ---------- */
 
 export const riskColor: Record<Risk, string> = {
-  low: '#3FA66B',
-  moderate: '#E5C14A',
-  high: '#F08A3C',
-  danger: '#D9483B',
+  low: '#4E9A6F',
+  moderate: '#D4B65A',
+  high: '#DD8A52',
+  danger: '#C65A4E',
 }
-const riskText: Record<Risk, string> = { low: '#FFFFFF', moderate: '#12201A', high: '#12201A', danger: '#FFFFFF' }
 
-export function RiskBadge({ risk, size = 'md', prefix = true }: { risk: Risk; size?: 'sm' | 'md'; prefix?: boolean }) {
+/** Safety indicator. `glass` for photos, `soft` for light surfaces, `solid` for maximum emphasis. */
+export function RiskBadge({
+  risk,
+  size = 'md',
+  prefix = true,
+  variant = 'soft',
+}: {
+  risk: Risk
+  size?: 'sm' | 'md'
+  prefix?: boolean
+  variant?: 'soft' | 'glass' | 'solid'
+}) {
   const { t } = useLang()
+  const c = riskColor[risk]
+  const solidText = risk === 'moderate' || risk === 'high' ? '#111814' : '#FFFFFF'
   return (
     <span
       className={cx(
         'inline-flex shrink-0 items-center gap-1.5 rounded-full font-bold whitespace-nowrap',
-        size === 'sm' ? 'h-6 px-2.5 text-[12px]' : 'h-7 px-3 text-[13px]',
+        size === 'sm' ? 'h-7 px-2.5 text-[12px]' : 'h-8 px-3 text-[13px]',
+        variant === 'glass' && 'bg-black/30 text-white backdrop-blur-xl ring-1 ring-white/20',
+        variant === 'soft' && 'text-ink',
       )}
-      style={{ background: riskColor[risk], color: riskText[risk] }}
+      style={variant === 'soft' ? { background: `${c}24` } : variant === 'solid' ? { background: c, color: solidText } : undefined}
     >
-      <span className="size-1.5 rounded-full" style={{ background: riskText[risk] }} />
+      <span
+        className="size-2 rounded-full"
+        style={{ background: variant === 'solid' ? solidText : c, boxShadow: variant === 'glass' ? `0 0 0 3px ${c}55` : undefined }}
+      />
       {prefix && `${t('r.prefix')}: `}
       {t(`r.${risk}` as TKey)}
     </span>
@@ -191,61 +222,62 @@ export function RiskBadge({ risk, size = 'md', prefix = true }: { risk: Risk; si
 
 const diffLevel: Record<Difficulty, number> = { easy: 1, medium: 2, hard: 3, expert: 4 }
 
-export function DifficultyBadge({ difficulty, tone = 'tint' }: { difficulty: Difficulty; tone?: 'tint' | 'glass' }) {
-  const { t } = useLang()
+export function DifficultyBars({ difficulty, scale = 1 }: { difficulty: Difficulty; scale?: number }) {
   const n = diffLevel[difficulty]
+  return (
+    <span className="flex items-end" style={{ gap: 2 * scale }} aria-hidden>
+      {[1, 2, 3, 4].map((i) => (
+        <span key={i} className={cx('rounded-full', i <= n ? 'bg-current' : 'bg-current/25')} style={{ width: 3 * scale, height: (3 + i * 2.2) * scale }} />
+      ))}
+    </span>
+  )
+}
+
+export function DifficultyBadge({ difficulty, tone = 'sage' }: { difficulty: Difficulty; tone?: 'sage' | 'glass' | 'plain' }) {
+  const { t } = useLang()
   return (
     <span
       className={cx(
-        'inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[12px] font-bold whitespace-nowrap',
-        tone === 'tint' ? 'bg-tint text-primary-dark' : 'bg-white/20 text-white backdrop-blur-md',
+        'inline-flex shrink-0 items-center gap-1.5 rounded-full text-[12px] font-bold whitespace-nowrap',
+        tone === 'sage' && 'h-7 bg-mist px-2.5 text-night',
+        tone === 'glass' && 'h-7 bg-white/15 px-2.5 text-white backdrop-blur-xl ring-1 ring-white/20',
+        tone === 'plain' && 'text-current',
       )}
     >
-      <span className="flex items-end gap-[2px]">
-        {[1, 2, 3, 4].map((i) => (
-          <span key={i} className={cx('w-[3px] rounded-full', i <= n ? 'bg-current' : 'bg-current/25')} style={{ height: 4 + i * 2 }} />
-        ))}
-      </span>
+      <DifficultyBars difficulty={difficulty} />
       {t(`d.${difficulty}` as TKey)}
     </span>
   )
 }
 
-export function Chip({
-  children,
-  active,
-  onClick,
-  dropdown,
-  count,
-}: {
-  children: ReactNode
-  active?: boolean
-  onClick?: () => void
-  dropdown?: boolean
-  count?: number
-}) {
+export function Chip({ children, active, onClick, dropdown, count }: { children: ReactNode; active?: boolean; onClick?: () => void; dropdown?: boolean; count?: number }) {
   return (
     <button
       onClick={onClick}
       className={cx(
-        'inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-4 text-[14px] font-semibold whitespace-nowrap transition-colors',
-        active ? 'border-primary-dark bg-primary-dark text-white' : 'border-line bg-surface text-ink active:bg-bg',
+        'press inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-[14px] font-semibold whitespace-nowrap transition-colors duration-300',
+        active ? 'bg-night text-white' : 'bg-sage/70 text-night',
       )}
     >
       {children}
-      {!!count && <span className="grid size-5 place-items-center rounded-full bg-accent text-[11px] font-extrabold text-primary-dark">{count}</span>}
-      {dropdown && <ChevronDown size={16} strokeWidth={2.4} className="opacity-70" />}
+      {!!count && <span className="grid size-5 place-items-center rounded-full bg-accent text-[11px] font-extrabold text-night">{count}</span>}
+      {dropdown && (
+        <svg width="10" height="10" viewBox="0 0 10 10" className="opacity-60" aria-hidden>
+          <path d="M2 3.5 5 6.5 8 3.5" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      )}
     </button>
   )
 }
 
 export function SectionHeader({ title, action, onAction }: { title: string; action?: string; onAction?: () => void }) {
   return (
-    <div className="flex items-center justify-between px-4">
-      <h2 className="text-[20px] leading-[26px] font-bold text-ink">{title}</h2>
+    <div className="flex items-end justify-between px-5">
+      <h2 className="text-h2 text-ink">{title}</h2>
       {action && (
-        <button onClick={onAction} className="-mr-2 h-11 px-2 text-[14px] font-bold text-primary">
+        <button onClick={onAction} className="-mr-2 flex h-11 items-center gap-0.5 px-2 text-[14px] font-semibold text-ink-2">
           {action}
+          <ChevronRight size={16} />
         </button>
       )}
     </div>
@@ -253,7 +285,7 @@ export function SectionHeader({ title, action, onAction }: { title: string; acti
 }
 
 export function Avatar({ initials, size = 32, ring, color }: { initials: string; size?: number; ring?: boolean; color?: string }) {
-  const palette = ['#2E7D4F', '#14402B', '#F2A541', '#5E8C74', '#3B6B8C', '#9B5D3A']
+  const palette = ['#2F6B4F', '#1E4A36', '#C98A4B', '#6E8F7C', '#4F6F86', '#8C6A55']
   const bg = color ?? palette[(initials.charCodeAt(0) + (initials.charCodeAt(1) || 0)) % palette.length]
   return (
     <span
@@ -265,26 +297,64 @@ export function Avatar({ initials, size = 32, ring, color }: { initials: string;
   )
 }
 
+/** Big number with a small, light unit and a quiet label. */
+export function Stat({ value, unit, label, size = 28, tone = 'dark' }: { value: ReactNode; unit?: string; label: string; size?: number; tone?: 'dark' | 'light' }) {
+  return (
+    <div className="min-w-0">
+      <div className={cx('flex items-baseline gap-1 whitespace-nowrap', tone === 'dark' ? 'text-ink' : 'text-white')}>
+        <span className="font-semibold tracking-[-0.03em]" style={{ fontSize: size, lineHeight: 1.1 }}>
+          {value}
+        </span>
+        {unit && <span className={cx('text-[13px] font-medium', tone === 'dark' ? 'text-ink-2' : 'text-white/70')}>{unit}</span>}
+      </div>
+      <div className={cx('mt-1 text-[12px] font-medium', tone === 'dark' ? 'text-ink-2' : 'text-white/70')}>{label}</div>
+    </div>
+  )
+}
+
 /* ---------- Data viz ---------- */
 
-export function ElevationProfile({ points, className, stroke = '#2E7D4F' }: { points: number[]; className?: string; stroke?: string }) {
-  const w = 100
-  const h = 36
+/** Smooth, gradient-filled elevation curve (Relive-style). */
+export function ElevationProfile({ points, className, marker = true }: { points: number[]; className?: string; marker?: boolean }) {
+  const w = 300
+  const h = 90
   const min = Math.min(...points)
   const max = Math.max(...points)
-  const xy = points.map((p, i) => [(i / (points.length - 1)) * w, h - 3 - ((p - min) / (max - min || 1)) * (h - 8)])
-  const line = xy.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ')
-  const id = `g${points.join('').slice(0, 10)}`
+  const xy = points.map((p, i) => [(i / (points.length - 1)) * w, h - 6 - ((p - min) / (max - min || 1)) * (h - 22)] as const)
+  // Catmull-Rom → cubic Bézier for a smooth curve
+  let d = `M${xy[0][0]} ${xy[0][1]}`
+  for (let i = 0; i < xy.length - 1; i++) {
+    const p0 = xy[i - 1] ?? xy[i]
+    const p1 = xy[i]
+    const p2 = xy[i + 1]
+    const p3 = xy[i + 2] ?? p2
+    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6]
+    const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6]
+    d += ` C${c1[0].toFixed(1)} ${c1[1].toFixed(1)} ${c2[0].toFixed(1)} ${c2[1].toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`
+  }
+  const peak = xy[points.indexOf(max)]
+  const id = `ep${points.join('-')}`
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className={className} aria-hidden>
+    <svg viewBox={`0 0 ${w} ${h}`} className={className} aria-hidden>
       <defs>
-        <linearGradient id={id} x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor={stroke} stopOpacity="0.28" />
-          <stop offset="1" stopColor={stroke} stopOpacity="0" />
+        <linearGradient id={`${id}f`} x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stopColor="#2F6B4F" stopOpacity="0.32" />
+          <stop offset="1" stopColor="#2F6B4F" stopOpacity="0" />
+        </linearGradient>
+        <linearGradient id={`${id}s`} x1="0" x2="1" y1="0" y2="0">
+          <stop offset="0" stopColor="#2F6B4F" />
+          <stop offset="0.7" stopColor="#5E9A76" />
+          <stop offset="1" stopColor="#F4A259" />
         </linearGradient>
       </defs>
-      <path d={`${line} L${w} ${h} L0 ${h} Z`} fill={`url(#${id})`} />
-      <path d={line} fill="none" stroke={stroke} strokeWidth="1.8" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+      <path d={`${d} L${w} ${h} L0 ${h} Z`} fill={`url(#${id}f)`} />
+      <path d={d} fill="none" stroke={`url(#${id}s)`} strokeWidth="2.5" strokeLinecap="round" />
+      {marker && (
+        <>
+          <circle cx={peak[0]} cy={peak[1]} r="7" fill="#F4A259" opacity="0.25" />
+          <circle cx={peak[0]} cy={peak[1]} r="3.5" fill="#F4A259" stroke="#fff" strokeWidth="1.5" />
+        </>
+      )}
     </svg>
   )
 }
@@ -298,50 +368,96 @@ const weatherIcons: Record<DayWeather['icon'], LucideIcon> = {
   storm: CloudLightning,
 }
 
-export function WeatherIcon({ icon, size = 24, className }: { icon: DayWeather['icon']; size?: number; className?: string }) {
+export function WeatherIcon({ icon, size = 24, className, warm = true }: { icon: DayWeather['icon']; size?: number; className?: string; warm?: boolean }) {
   const I = weatherIcons[icon]
-  const color = icon === 'sun' ? '#F2A541' : icon === 'cloud-sun' ? '#F2A541' : undefined
-  return <I size={size} strokeWidth={2} className={className} color={color} />
+  const color = warm && (icon === 'sun' || icon === 'cloud-sun') ? '#F4A259' : undefined
+  return <I size={size} className={className} color={color} />
 }
 
 /* ---------- Overlays ---------- */
 
 export function BottomSheet({ open, title, onClose, children, footer }: { open: boolean; title: string; onClose: () => void; children: ReactNode; footer?: ReactNode }) {
   return (
-    <div className={cx('absolute inset-0 z-[60] transition-opacity', open ? 'opacity-100' : 'pointer-events-none opacity-0')}>
-      <div className="absolute inset-0 bg-ink/40" onClick={onClose} />
+    <div className={cx('absolute inset-0 z-[60] transition-opacity duration-300', open ? 'opacity-100' : 'pointer-events-none opacity-0')}>
+      <div className="absolute inset-0 bg-night/35 backdrop-blur-[2px]" onClick={onClose} />
       <div
         className={cx(
-          'absolute inset-x-0 bottom-0 rounded-t-[24px] bg-surface pb-[34px] transition-transform duration-300',
+          'glass-light absolute inset-x-0 bottom-0 rounded-t-[28px] pb-[34px] shadow-float transition-transform duration-500 ease-[cubic-bezier(.2,.8,.2,1)]',
           open ? 'translate-y-0' : 'translate-y-full',
         )}
       >
-        <div className="flex justify-center pt-2">
-          <div className="h-1 w-10 rounded-full bg-line" />
+        <div className="flex justify-center pt-2.5">
+          <div className="h-1 w-9 rounded-full bg-ink/15" />
         </div>
-        <div className="flex items-center justify-between px-4 pt-2 pb-2">
+        <div className="flex items-center justify-between px-5 pt-3 pb-1">
           <h3 className="text-h2">{title}</h3>
-          <IconButton icon={X} label="Закрыть" variant="plain" onClick={onClose} />
+          <IconButton icon={X} label="Закрыть" variant="mist" size={36} onClick={onClose} />
         </div>
-        <div className="px-4">{children}</div>
-        {footer && <div className="px-4 pt-6">{footer}</div>}
+        <div className="px-5">{children}</div>
+        {footer && <div className="px-5 pt-5">{footer}</div>}
       </div>
     </div>
   )
 }
 
-/** Photo with a bottom-weighted dark gradient so white text stays legible in sunlight. */
-export function Photo({ src, className, children, strength = 'md' }: { src: string; className?: string; children?: ReactNode; strength?: 'sm' | 'md' | 'lg' }) {
+/** Photo with a deep bottom gradient so white type stays legible. */
+export function Photo({
+  src,
+  className,
+  children,
+  strength = 'md',
+  imgRef,
+  imgClassName,
+}: {
+  src: string
+  className?: string
+  children?: ReactNode
+  strength?: 'sm' | 'md' | 'lg'
+  imgRef?: Ref<HTMLImageElement>
+  imgClassName?: string
+}) {
   const g = {
-    sm: 'from-black/60 via-black/10 to-transparent',
-    md: 'from-black/75 via-black/25 to-transparent',
-    lg: 'from-black/85 via-black/40 to-black/10',
+    sm: 'linear-gradient(to top, rgba(10,20,15,.65) 0%, rgba(10,20,15,.15) 40%, rgba(10,20,15,0) 65%)',
+    md: 'linear-gradient(to top, rgba(10,20,15,.85) 0%, rgba(10,20,15,.35) 45%, rgba(10,20,15,0) 75%)',
+    lg: 'linear-gradient(to top, rgba(10,20,15,.9) 0%, rgba(10,20,15,.4) 45%, rgba(10,20,15,.05) 70%, rgba(10,20,15,.35) 100%)',
   }[strength]
   return (
     <div className={cx('relative overflow-hidden', className)}>
-      <img src={src} alt="" className="absolute inset-0 size-full object-cover" />
-      <div className={cx('absolute inset-0 bg-gradient-to-t', g)} />
+      <img ref={imgRef} src={src} alt="" draggable={false} className={cx('absolute inset-0 size-full object-cover will-change-transform', imgClassName)} />
+      <div className="absolute inset-0" style={{ background: g }} />
       {children}
+    </div>
+  )
+}
+
+/** Quiet segmented control. */
+export function Segmented<T extends string>({
+  value,
+  onChange,
+  options,
+  tone = 'mist',
+}: {
+  value: T
+  onChange: (v: T) => void
+  options: { id: T; label: ReactNode }[]
+  tone?: 'mist' | 'glass'
+}) {
+  return (
+    <div className={cx('flex rounded-full p-1', tone === 'mist' ? 'bg-mist' : 'glass')} role="tablist">
+      {options.map((o) => (
+        <button
+          key={o.id}
+          role="tab"
+          aria-selected={value === o.id}
+          onClick={() => onChange(o.id)}
+          className={cx(
+            'flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full px-3 text-[13px] font-bold whitespace-nowrap transition-all duration-300',
+            value === o.id ? (tone === 'mist' ? 'bg-white text-night shadow-soft' : 'bg-white text-night') : tone === 'mist' ? 'text-ink-2' : 'text-white',
+          )}
+        >
+          {o.label}
+        </button>
+      ))}
     </div>
   )
 }

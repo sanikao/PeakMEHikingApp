@@ -15,6 +15,10 @@ type NavCtx = {
   push: (r: Route) => void
   back: () => void
   setStatusTone: (t: StatusTone) => void
+  setHomeTone: (t: StatusTone) => void
+  /** Screens report scroll position so the floating tab bar can hide on scroll down. */
+  reportScroll: (y: number) => void
+  barHidden: boolean
   saved: Set<string>
   toggleSaved: (id: string) => void
 }

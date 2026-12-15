@@ -6,8 +6,13 @@ import alaarcha from '@/assets/alaarcha.jpg'
 import aksai from '@/assets/aksai.jpg'
 import alakul from '@/assets/alakul.jpg'
 import hikers from '@/assets/hikers.jpg'
+import ob1 from '@/assets/ob1.jpg'
+import ob2 from '@/assets/ob2.jpg'
+import ob3 from '@/assets/ob3.jpg'
+import sunrise from '@/assets/sunrise.jpg'
+import ridge from '@/assets/ridge.jpg'
 
-export const photos = { lenin, pobeda, khan, korea, alaarcha, aksai, alakul, hikers }
+export const photos = { lenin, pobeda, khan, korea, alaarcha, aksai, alakul, hikers, ob1, ob2, ob3, sunrise, ridge }
 
 export type Difficulty = 'easy' | 'medium' | 'hard' | 'expert'
 export type Risk = 'low' | 'moderate' | 'high' | 'danger'
@@ -263,12 +268,13 @@ export type Group = {
   seatsTotal: number
   price: number
   members: string[]
+  photo: string
 }
 
 export const groups: Group[] = [
-  { id: 'g1', title: 'Ала-Куль за выходные + 1 день', mountainId: 'alakul', date: '27–29 июня', organizer: 'Нурлан Токтогулов', guide: true, seatsLeft: 2, seatsTotal: 10, price: 6500, members: ['НТ', 'АС', 'ЭК', 'ДМ'] },
-  { id: 'g2', title: 'Водопад Ак-Сай с рассветом', mountainId: 'aksai', date: 'Вс, 22 июня', organizer: 'Айпери Садыкова', guide: false, seatsLeft: 4, seatsTotal: 8, price: 0, members: ['АС', 'БЖ', 'КО'] },
-  { id: 'g3', title: 'Пик Учитель — первая 4000', mountainId: 'uchitel', date: '5–6 июля', organizer: 'Эрмек Касымов', guide: true, seatsLeft: 1, seatsTotal: 6, price: 9000, members: ['ЭК', 'ТА', 'МР', 'ЧБ', 'НТ'] },
+  { id: 'g1', title: 'Ала-Куль за выходные + 1 день', mountainId: 'alakul', date: '27–29 июня', organizer: 'Нурлан Токтогулов', guide: true, seatsLeft: 2, seatsTotal: 10, price: 6500, members: ['НТ', 'АС', 'ЭК', 'ДМ'], photo: hikers },
+  { id: 'g2', title: 'Водопад Ак-Сай с рассветом', mountainId: 'aksai', date: 'Вс, 22 июня', organizer: 'Айпери Садыкова', guide: false, seatsLeft: 4, seatsTotal: 8, price: 0, members: ['АС', 'БЖ', 'КО'], photo: sunrise },
+  { id: 'g3', title: 'Пик Учитель — первая 4000', mountainId: 'uchitel', date: '5–6 июля', organizer: 'Эрмек Касымов', guide: true, seatsLeft: 1, seatsTotal: 6, price: 9000, members: ['ЭК', 'ТА', 'МР', 'ЧБ', 'НТ'], photo: ridge },
 ]
 
 export const reviews = [

@@ -1,42 +1,53 @@
-@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&display=swap');
 @import 'tailwindcss';
 
-/* PeakME design tokens */
+/* PeakME design tokens — premium outdoor */
 @theme {
   --font-sans: 'Manrope', ui-sans-serif, system-ui, sans-serif;
 
-  --color-primary: #2e7d4f;
-  --color-primary-dark: #14402b;
-  --color-tint: #e6f2ea;
-  --color-bg: #f6f8f6;
+  --color-primary: #2f6b4f;
+  --color-primary-dark: #1e4a36;
+  --color-night: #0f1f18;
+  --color-sage: #dce8e0;
+  --color-mist: #eef3ef;
+  --color-bg: #fafaf7;
   --color-surface: #ffffff;
-  --color-ink: #12201a;
-  --color-ink-2: #5e6b64;
-  --color-line: #e3e9e5;
-  --color-accent: #f2a541;
+  --color-ink: #111814;
+  --color-ink-2: #6b756f;
+  --color-line: #ebeee9;
+  --color-accent: #f4a259;
 
-  --color-risk-low: #3fa66b;
-  --color-risk-moderate: #e5c14a;
-  --color-risk-high: #f08a3c;
-  --color-risk-danger: #d9483b;
-  --color-sos: #e0352b;
+  --color-risk-low: #4e9a6f;
+  --color-risk-moderate: #d4b65a;
+  --color-risk-high: #dd8a52;
+  --color-risk-danger: #c65a4e;
+  --color-sos: #d9433a;
 
-  --text-h1: 28px;
-  --text-h1--line-height: 34px;
+  --text-display: 34px;
+  --text-display--line-height: 38px;
+  --text-display--letter-spacing: -0.03em;
+  --text-display--font-weight: 700;
+  --text-h1: 32px;
+  --text-h1--line-height: 36px;
+  --text-h1--letter-spacing: -0.03em;
   --text-h1--font-weight: 700;
   --text-h2: 22px;
   --text-h2--line-height: 28px;
-  --text-h2--font-weight: 600;
+  --text-h2--letter-spacing: -0.02em;
+  --text-h2--font-weight: 700;
   --text-body: 16px;
   --text-body--line-height: 24px;
   --text-caption: 13px;
   --text-caption--line-height: 18px;
 
-  --radius-card: 16px;
-  --radius-control: 12px;
+  --radius-card: 24px;
+  --radius-control: 16px;
 
-  --shadow-card: 0 1px 2px rgba(18, 32, 26, 0.04), 0 6px 20px rgba(18, 32, 26, 0.06);
-  --shadow-float: 0 8px 28px rgba(20, 64, 43, 0.28);
+  --shadow-soft: 0 2px 6px rgba(15, 31, 24, 0.04), 0 12px 32px rgba(15, 31, 24, 0.07);
+  --shadow-float: 0 12px 36px rgba(15, 31, 24, 0.22);
+  --shadow-glow: 0 10px 28px rgba(47, 107, 79, 0.38);
+
+  --animate-fade-up: fadeUp 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 @layer base {
@@ -47,6 +58,11 @@
 
   body {
     font-family: var(--font-sans);
+  }
+
+  /* Consistent thin, rounded line icons */
+  .lucide {
+    stroke-width: 1.5;
   }
 
   :where(a, button, input, select, textarea, summary, [role='button'], [role='tab']):focus-visible {
@@ -73,8 +89,37 @@
   }
 }
 
+/* Brand gradients — never flat bright green */
+@utility bg-brand {
+  background-image: linear-gradient(135deg, #3d8162 0%, #2f6b4f 45%, #1e4a36 100%);
+}
+@utility bg-night-grad {
+  background-image: radial-gradient(120% 80% at 100% 0%, rgba(244, 162, 89, 0.28) 0%, rgba(244, 162, 89, 0) 55%),
+    linear-gradient(160deg, #2a5a44 0%, #16322a 55%, #0f1f18 100%);
+}
+@utility bg-sunrise-soft {
+  background-image: linear-gradient(135deg, #fff3e6 0%, #fde6d0 100%);
+}
+@utility glass {
+  background-color: rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+}
+@utility glass-light {
+  background-color: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+}
+@utility press {
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+  &:active {
+    transform: scale(0.97);
+  }
+}
+
 @keyframes fadeUp {
-  from { opacity: 0; transform: translateY(12px); }
+  from { opacity: 0; transform: translateY(14px); }
   to { opacity: 1; transform: none; }
 }
 @keyframes fadeIn {
@@ -84,6 +129,14 @@
 @keyframes slideIn {
   from { transform: translateX(100%); }
   to { transform: none; }
+}
+@keyframes kenBurns {
+  from { transform: scale(1.12); }
+  to { transform: scale(1); }
+}
+@keyframes progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
 }
 @keyframes pulseDot {
   0%, 100% { opacity: 0.3; transform: scale(0.8); }
