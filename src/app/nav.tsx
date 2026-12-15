@@ -11,6 +11,7 @@ export type Route =
   | { name: 'plan'; mountainId?: string; group?: boolean }
   | { name: 'group'; id: string }
   | { name: 'chat'; id: string }
+  | { name: 'sos' }
   /** `intent: 'assess'` opens the chat with a ready risk assessment. */
   | { name: 'ai'; mountainId?: string; day?: number; intent?: 'assess' }
   | { name: 'placeholder'; title: string; icon?: 'sparkles' | 'bell' | 'plus' | 'download' | 'shield' | 'users' | 'calendar' }

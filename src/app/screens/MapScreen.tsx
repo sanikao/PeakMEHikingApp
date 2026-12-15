@@ -3,7 +3,8 @@ import { ChevronDown, CloudDownload, Droplets, Flag, Layers, LocateFixed, Mounta
 import type { LucideIcon } from 'lucide-react'
 import { getMountain } from '../data'
 import { TAB_BAR_BOTTOM, TAB_BAR_HEIGHT } from '../components/TabBar'
-import { BottomSheet, Button, ElevationProfile, Stat, cx } from '../ui'
+import { useNav } from '../nav'
+import { ElevationProfile, Stat, cx } from '../ui'
 
 type Pt = [number, number]
 
@@ -72,8 +73,7 @@ export default function MapScreen() {
   const path = useRef<SVGPathElement>(null)
   const [pos, setPos] = useState<{ user: Pt; wps: Pt[] } | null>(null)
   const [expanded, setExpanded] = useState(true)
-  const [sos, setSos] = useState(false)
-  const [sent, setSent] = useState(false)
+  const { push } = useNav()
 
   // place the user dot and waypoints exactly on the route line
   useLayoutEffect(() => {
@@ -152,7 +152,7 @@ export default function MapScreen() {
           </div>
         </div>
         <button
-          onClick={() => setSos(true)}
+          onClick={() => push({ name: 'sos' })}
           aria-label="SOS — экстренный вызов"
           className="press grid size-[60px] shrink-0 place-items-center rounded-full bg-sos text-[15px] font-extrabold tracking-wide text-white shadow-[0_6px_18px_rgba(217,67,58,0.4)] ring-4 ring-sos/20"
         >
@@ -208,40 +208,6 @@ export default function MapScreen() {
         </div>
       </div>
 
-      <BottomSheet
-        open={sos}
-        title={sent ? 'Сигнал отправлен' : 'Экстренный вызов'}
-        onClose={() => {
-          setSos(false)
-          setSent(false)
-        }}
-        footer={
-          sent ? (
-            <Button size="md" full variant="secondary" onClick={() => (setSos(false), setSent(false))}>
-              Закрыть
-            </Button>
-          ) : (
-            <div className="flex flex-col gap-2">
-              <Button size="md" full className="bg-sos! active:opacity-90" onClick={() => setSent(true)}>
-                Отправить SOS · 112
-              </Button>
-              <Button size="md" full variant="secondary" onClick={() => setSos(false)}>
-                Отмена
-              </Button>
-            </div>
-          )
-        }
-      >
-        <p className="text-[15px] leading-[22px] text-ink-2">
-          {sent
-            ? 'Координаты переданы в горноспасательную службу МЧС и вашим экстренным контактам. Оставайтесь на месте и берегите заряд телефона.'
-            : 'Мы отправим ваши координаты в МЧС Кыргызстана и экстренным контактам, даже при слабой связи — по SMS.'}
-        </p>
-        <div className="mt-4 rounded-[16px] bg-fill p-4">
-          <div className="text-[12px] text-ink-2">Ваши координаты</div>
-          <div className="mt-0.5 text-[16px] font-semibold text-ink">42.5631° N, 74.4912° E · 3050 м</div>
-        </div>
-      </BottomSheet>
     </div>
   )
 }

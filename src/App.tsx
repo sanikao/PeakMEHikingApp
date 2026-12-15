@@ -11,6 +11,8 @@ import Groups from './app/screens/Groups'
 import GroupDetail from './app/screens/GroupDetail'
 import GroupChat from './app/screens/GroupChat'
 import { TripsProvider } from './app/trips'
+import Profile from './app/screens/Profile'
+import Sos from './app/screens/Sos'
 import { NavContext, type Route, type StatusTone, type Tab } from './app/nav'
 import { HomeIndicator, StatusBar, cx } from './app/ui'
 import Splash from './app/screens/Splash'
@@ -20,7 +22,7 @@ import SmsCode from './app/screens/SmsCode'
 import Home from './app/screens/Home'
 import Catalog from './app/screens/Catalog'
 import MountainDetail from './app/screens/MountainDetail'
-import { PlaceholderScreen, TabPlaceholder } from './app/screens/Placeholder'
+import { PlaceholderScreen } from './app/screens/Placeholder'
 import TabBar from './app/components/TabBar'
 
 type Phase = 'splash' | 'onboarding' | 'phone' | 'code' | 'main'
@@ -130,7 +132,7 @@ function Prototype() {
             {tab === 'peaks' && <Catalog />}
             {tab === 'map' && <MapScreen />}
             {tab === 'groups' && <Groups />}
-            {tab === 'profile' && <TabPlaceholder tab={tab} />}
+            {tab === 'profile' && <Profile />}
           </div>
           <TabBar />
           {stack.map((r, i) => (
@@ -145,6 +147,8 @@ function Prototype() {
                 <PlanTrip mountainId={r.mountainId} group={r.group} />
               ) : r.name === 'group' ? (
                 <GroupDetail id={r.id} />
+              ) : r.name === 'sos' ? (
+                <Sos />
               ) : r.name === 'chat' ? (
                 <GroupChat id={r.id} />
               ) : r.name === 'ai' ? (

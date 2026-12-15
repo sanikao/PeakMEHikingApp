@@ -6,6 +6,7 @@ import { useTrips } from '../trips'
 import { useLang } from '../i18n'
 import { useNav } from '../nav'
 import { GroupCard, PeakTile } from '../components/cards'
+import ReturnCheck from '../components/ReturnCheck'
 import { ABOVE_TAB_BAR, TAB_SCREEN_PADDING } from '../components/TabBar'
 import { AIFab, Avatar, IconButton, RiskBadge, SectionHeader, WeatherIcon, cx } from '../ui'
 
@@ -50,6 +51,8 @@ export default function Home() {
           <IconButton icon={Bell} label="Уведомления" variant="outline" badge onClick={() => push({ name: 'placeholder', title: 'Уведомления', icon: 'bell' })} />
           <Avatar initials="АТ" size={44} color="#2F6B4F" />
         </header>
+
+        <ReturnCheck />
 
         {/* weather */}
         <section className="px-5 pt-6">

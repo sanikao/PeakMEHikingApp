@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useState, type ReactNode } from 'react'
 import { ME, getMountain, groups as baseGroups, parseISO, type Group } from './data'
 import { usePersisted } from './theme'
 
@@ -28,6 +28,9 @@ type Ctx = {
   /** Seats left after accounting for the user joining. */
   seatsLeft: (g: Group) => number
   members: (g: Group) => string[]
+  /** Return check-in for today's hike; resets on reload so it can be demoed again. */
+  awaitingReturn: boolean
+  confirmReturn: () => void
 }
 
 const TripsContext = createContext<Ctx | null>(null)
@@ -37,6 +40,8 @@ export function TripsProvider({ children }: { children: ReactNode }) {
   const [trips, setTrips] = usePersisted<Trip[]>('peakme.trips', [])
   const [created, setCreated] = usePersisted<Group[]>('peakme.groups', [])
   const [joined, setJoined] = usePersisted<string[]>('peakme.joined', [])
+  const [awaitingReturn, setAwaitingReturn] = useState(true)
+  const confirmReturn = useCallback(() => setAwaitingReturn(false), [])
 
   const allGroups = [...created, ...baseGroups]
   const getGroup = (id: string) => allGroups.find((g) => g.id === id) ?? baseGroups[0]
@@ -78,7 +83,7 @@ export function TripsProvider({ children }: { children: ReactNode }) {
   const members = (g: Group) => (joined.includes(g.id) && !g.members.includes(ME) ? [...g.members, ME] : g.members)
 
   return (
-    <TripsContext.Provider value={{ trips, upcoming, addTrip, allGroups, getGroup, createGroup, isJoined, join, seatsLeft, members }}>
+    <TripsContext.Provider value={{ trips, upcoming, addTrip, allGroups, getGroup, createGroup, isJoined, join, seatsLeft, members, awaitingReturn, confirmReturn }}>
       {children}
     </TripsContext.Provider>
   )
