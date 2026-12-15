@@ -18,7 +18,7 @@ export default function Home() {
 
   const actions: { label: string; icon: LucideIcon; onClick: () => void }[] = [
     { label: t('qa.find'), icon: Compass, onClick: () => setTab('peaks') },
-    { label: t('qa.ai'), icon: Sparkles, onClick: () => push({ name: 'placeholder', title: t('ai.helper'), icon: 'sparkles' }) },
+    { label: t('qa.ai'), icon: Sparkles, onClick: () => push({ name: 'ai' }) },
     { label: t('qa.create'), icon: Plus, onClick: () => push({ name: 'placeholder', title: t('qa.create'), icon: 'plus' }) },
     { label: t('qa.offline'), icon: Download, onClick: () => push({ name: 'placeholder', title: t('qa.offline'), icon: 'download' }) },
   ]
@@ -148,7 +148,7 @@ export default function Home() {
       </div>
 
       <div className={cx('pointer-events-none absolute inset-x-0 top-0 z-20 h-[47px] bg-bg transition-shadow duration-300', scrolled && 'shadow-[0_1px_0_var(--color-hair)]')} />
-      <AIFab bottom={ABOVE_TAB_BAR} hidden={barHidden} expanded={!scrolled} onClick={() => push({ name: 'placeholder', title: t('ai.helper'), icon: 'sparkles' })} />
+      <AIFab bottom={ABOVE_TAB_BAR} hidden={barHidden} expanded={!scrolled} onClick={() => push({ name: 'ai' })} />
     </div>
   )
 }

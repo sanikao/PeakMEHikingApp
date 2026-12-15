@@ -3,6 +3,9 @@ import { LangProvider } from './app/i18n'
 import { ThemeProvider, usePersisted, useTheme } from './app/theme'
 import Launch from './app/screens/Launch'
 import Settings from './app/screens/Settings'
+import MapScreen from './app/screens/MapScreen'
+import Weather from './app/screens/Weather'
+import Assistant from './app/screens/Assistant'
 import { NavContext, type Route, type StatusTone, type Tab } from './app/nav'
 import { HomeIndicator, StatusBar, cx } from './app/ui'
 import Splash from './app/screens/Splash'
@@ -120,12 +123,23 @@ function Prototype() {
           <div key={tab} className="absolute inset-0 animate-[fadeIn_.4s_ease-out]">
             {tab === 'home' && <Home />}
             {tab === 'peaks' && <Catalog />}
-            {(tab === 'map' || tab === 'groups' || tab === 'profile') && <TabPlaceholder tab={tab} />}
+            {tab === 'map' && <MapScreen />}
+            {(tab === 'groups' || tab === 'profile') && <TabPlaceholder tab={tab} />}
           </div>
           <TabBar />
           {stack.map((r, i) => (
             <div key={i} className="absolute inset-0 z-50 animate-[slideIn_.45s_cubic-bezier(.2,.8,.2,1)] shadow-[-20px_0_40px_rgba(15,31,24,0.12)]">
-              {r.name === 'mountain' ? <MountainDetail id={r.id} /> : r.name === 'settings' ? <Settings /> : <PlaceholderScreen title={r.title} icon={r.icon} />}
+              {r.name === 'mountain' ? (
+                <MountainDetail id={r.id} />
+              ) : r.name === 'settings' ? (
+                <Settings />
+              ) : r.name === 'weather' ? (
+                <Weather id={r.id} />
+              ) : r.name === 'ai' ? (
+                <Assistant mountainId={r.mountainId} day={r.day} intent={r.intent} />
+              ) : (
+                <PlaceholderScreen title={r.title} icon={r.icon} />
+              )}
             </div>
           ))}
         </div>

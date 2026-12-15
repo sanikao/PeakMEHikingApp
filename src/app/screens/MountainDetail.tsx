@@ -61,7 +61,8 @@ export default function MountainDetail({ id }: { id: string }) {
     if (el && el.scrollTop > stick) el.scrollTo({ top: stick, behavior: 'smooth' })
   }
 
-  const openAI = () => push({ name: 'placeholder', title: t('btn.assess'), icon: 'sparkles' })
+  const openAI = () => push({ name: 'ai', mountainId: m.id, day, intent: 'assess' })
+  const openWeather = () => push({ name: 'weather', id: m.id })
   const [dur, durUnit] = splitDuration(m.duration)
 
   return (
@@ -138,7 +139,7 @@ export default function MountainDetail({ id }: { id: string }) {
           {tab === 'overview' && (
             <>
               <p className="text-[16px] leading-[25px] text-ink">{m.about}</p>
-              <WeatherPreview day={day} setDay={setDay} />
+              <WeatherPreview day={day} setDay={setDay} onMore={openWeather} />
               <AICard m={m} day={day} onClick={openAI} />
               <Section title={t('tab.routes')} action={`${t('btn.all')} · ${m.routes.length}`} onAction={() => goTab('routes')}>
                 <RouteCard r={m.routes[0]} />
@@ -158,7 +159,7 @@ export default function MountainDetail({ id }: { id: string }) {
           )}
           {tab === 'weather' && (
             <>
-              <WeatherPreview day={day} setDay={setDay} />
+              <WeatherPreview day={day} setDay={setDay} onMore={openWeather} />
               <WeekList day={day} setDay={setDay} />
               <AICard m={m} day={day} onClick={openAI} />
             </>
@@ -175,7 +176,7 @@ export default function MountainDetail({ id }: { id: string }) {
         <IconButton icon={Bookmark} label="Сохранить" variant={compact ? 'plain' : 'glass'} active={saved.has(m.id)} onClick={() => toggleSaved(m.id)} />
       </div>
 
-      <AIFab bottom={FAB_BOTTOM} expanded={y < 24} onClick={() => push({ name: 'placeholder', title: t('ai.helper'), icon: 'sparkles' })} />
+      <AIFab bottom={FAB_BOTTOM} expanded={y < 24} onClick={() => push({ name: 'ai', mountainId: m.id, day })} />
 
       {/* sticky actions */}
       <div className="absolute inset-x-0 bottom-0 z-30 flex gap-3 border-t border-hair bg-surface px-5 pt-3 pb-[34px]">
@@ -224,7 +225,7 @@ function DayPicker({ day, setDay }: { day: number; setDay: (n: number) => void }
   )
 }
 
-function WeatherPreview({ day, setDay }: { day: number; setDay: (n: number) => void }) {
+function WeatherPreview({ day, setDay, onMore }: { day: number; setDay: (n: number) => void; onMore: () => void }) {
   const w = weekWeather[day]
   const bad = w.risk === 'high' || w.risk === 'danger'
   const details = [
@@ -234,7 +235,7 @@ function WeatherPreview({ day, setDay }: { day: number; setDay: (n: number) => v
     { icon: Sunrise, label: 'Окно восхождения', value: w.window, unit: '' },
   ]
   return (
-    <Section title="Погода на дату">
+    <Section title="Погода на дату" action="Подробный прогноз" onAction={onMore}>
       <DayPicker day={day} setDay={setDay} />
       <div className="rounded-card border border-hair bg-surface p-5">
         <div className="flex items-start justify-between">

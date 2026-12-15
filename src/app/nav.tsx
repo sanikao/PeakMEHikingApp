@@ -6,6 +6,9 @@ export type Tab = 'home' | 'peaks' | 'map' | 'groups' | 'profile'
 export type Route =
   | { name: 'mountain'; id: string }
   | { name: 'settings' }
+  | { name: 'weather'; id: string }
+  /** `intent: 'assess'` opens the chat with a ready risk assessment. */
+  | { name: 'ai'; mountainId?: string; day?: number; intent?: 'assess' }
   | { name: 'placeholder'; title: string; icon?: 'sparkles' | 'bell' | 'plus' | 'download' | 'shield' | 'users' | 'calendar' }
 
 export type StatusTone = 'light' | 'dark'
