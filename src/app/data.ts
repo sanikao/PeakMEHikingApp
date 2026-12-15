@@ -245,7 +245,7 @@ export const mountains: Mountain[] = [
   },
 ]
 
-export const getMountain = (id: string) => mountains.find((m) => m.id === id) ?? mountains[0]
+export const getMountain = (id: string): Mountain => mountains.find((m) => m.id === id) ?? mountains[0]
 
 export const weekWeather: DayWeather[] = [
   { day: 'Сб', date: '21', icon: 'sun', baseT: 18, summitT: -4, wind: 5, precip: 10, freezing: 4200, risk: 'low', window: '04:00–12:00' },
@@ -262,6 +262,8 @@ export type Group = {
   title: string
   mountainId: string
   date: string
+  /** ISO date of departure, used for sorting and filters. */
+  dateISO: string
   organizer: string
   guide: boolean
   seatsLeft: number
@@ -269,13 +271,112 @@ export type Group = {
   price: number
   members: string[]
   photo: string
+  meet: string
+  /** True for groups the user created in the app. */
+  mine?: boolean
 }
 
 export const groups: Group[] = [
-  { id: 'g1', title: 'Ала-Куль за выходные + 1 день', mountainId: 'alakul', date: '27–29 июня', organizer: 'Нурлан Токтогулов', guide: true, seatsLeft: 2, seatsTotal: 10, price: 6500, members: ['НТ', 'АС', 'ЭК', 'ДМ'], photo: hikers },
-  { id: 'g2', title: 'Водопад Ак-Сай с рассветом', mountainId: 'aksai', date: 'Вс, 22 июня', organizer: 'Айпери Садыкова', guide: false, seatsLeft: 4, seatsTotal: 8, price: 0, members: ['АС', 'БЖ', 'КО'], photo: sunrise },
-  { id: 'g3', title: 'Пик Учитель — первая 4000', mountainId: 'uchitel', date: '5–6 июля', organizer: 'Эрмек Касымов', guide: true, seatsLeft: 1, seatsTotal: 6, price: 9000, members: ['ЭК', 'ТА', 'МР', 'ЧБ', 'НТ'], photo: ridge },
+  { id: 'g1', title: 'Ала-Куль за выходные + 1 день', mountainId: 'alakul', date: '27–29 июня', dateISO: '2025-06-27', organizer: 'Нурлан Токтогулов', guide: true, seatsLeft: 2, seatsTotal: 10, price: 6500, members: ['НТ', 'АС', 'ЭК', 'ДМ'], photo: hikers, meet: 'Бишкек, Филармония, 06:00' },
+  { id: 'g2', title: 'Водопад Ак-Сай с рассветом', mountainId: 'aksai', date: 'Вс, 22 июня', dateISO: '2025-06-22', organizer: 'Айпери Садыкова', guide: false, seatsLeft: 4, seatsTotal: 8, price: 0, members: ['АС', 'БЖ', 'КО'], photo: sunrise, meet: 'Бишкек, ЦУМ, 04:30' },
+  { id: 'g3', title: 'Пик Учитель — первая 4000', mountainId: 'uchitel', date: '5–6 июля', dateISO: '2025-07-05', organizer: 'Эрмек Касымов', guide: true, seatsLeft: 1, seatsTotal: 6, price: 9000, members: ['ЭК', 'ТА', 'МР', 'ЧБ', 'НТ'], photo: ridge, meet: 'Бишкек, Филармония, 06:00' },
+  { id: 'g4', title: 'Свободная Корея с гидом', mountainId: 'korea', date: 'Сб, 21 июня', dateISO: '2025-06-21', organizer: 'Тимур Алиев', guide: true, seatsLeft: 3, seatsTotal: 8, price: 12000, members: ['ТА', 'КО', 'МР', 'БЖ', 'ДМ'], photo: korea, meet: 'Бишкек, Филармония, 06:00' },
+  { id: 'g5', title: 'Пик Ленина: экспедиция', mountainId: 'lenin', date: '12–30 июля', dateISO: '2025-07-12', organizer: 'Чолпон Бекова', guide: true, seatsLeft: 0, seatsTotal: 6, price: 145000, members: ['ЧБ', 'НТ', 'ЭК', 'АС', 'ТА', 'МР'], photo: ob1, meet: 'Ош, аэропорт, 09:00' },
 ]
+
+/** Participant initials → display names. */
+export const PEOPLE: Record<string, string> = {
+  НТ: 'Нурлан Токтогулов',
+  АС: 'Айпери Садыкова',
+  ЭК: 'Эрмек Касымов',
+  ДМ: 'Дана Мамбетова',
+  БЖ: 'Бакыт Жумабаев',
+  КО: 'Канат Осмонов',
+  ТА: 'Тимур Алиев',
+  МР: 'Мээрим Раимова',
+  ЧБ: 'Чолпон Бекова',
+  АТ: 'Айбек Турдубаев',
+}
+export const ME = 'АТ'
+
+/* ---------- Prototype calendar: "today" is Wed, 18 June 2025 ---------- */
+
+export const TODAY = new Date(2025, 5, 18)
+const WD = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб']
+const MONTHS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря']
+
+export const parseISO = (iso: string) => {
+  const [y, m, d] = iso.split('-').map(Number)
+  return new Date(y, m - 1, d)
+}
+export const toISO = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+export const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n)
+export const weekday = (d: Date) => WD[d.getDay()]
+/** "Сб, 21 июня" */
+export const fmtDate = (iso: string) => {
+  const d = parseISO(iso)
+  return `${WD[d.getDay()]}, ${d.getDate()} ${MONTHS[d.getMonth()]}`
+}
+export const daysUntil = (iso: string) => Math.round((parseISO(iso).getTime() - TODAY.getTime()) / 86400000)
+export const plural = (n: number, one: string, few: string, many: string) =>
+  n % 10 === 1 && n % 100 !== 11 ? one : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? few : many
+/** "сегодня", "завтра", "через 3 дня" */
+export const countdown = (iso: string) => {
+  const n = daysUntil(iso)
+  return n <= 0 ? 'сегодня' : n === 1 ? 'завтра' : `через ${n} ${plural(n, 'день', 'дня', 'дней')}`
+}
+/** Weather forecast (if any) for a date; the 7-day forecast starts on 21 June. */
+export const weatherFor = (iso: string) => weekWeather[daysUntil(iso) - 3]
+
+export type PlanStep = { time: string; title: string; note?: string }
+export type PlanDay = { day: string; steps: PlanStep[] }
+
+/** Day-by-day plan derived from the mountain and meeting point. */
+export function buildPlan(g: Pick<Group, 'mountainId' | 'meet'>): PlanDay[] {
+  const m = getMountain(g.mountainId)
+  const [place, time = '06:00'] = (() => {
+    const i = g.meet.lastIndexOf(',')
+    return i > 0 ? [g.meet.slice(0, i), g.meet.slice(i + 1).trim()] : [g.meet, '06:00']
+  })()
+  if (m.durationDays <= 1)
+    return [
+      {
+        day: 'День 1',
+        steps: [
+          { time, title: 'Сбор группы', note: place },
+          { time: '06:00', title: 'Старт от альплагеря Ала-Арча', note: '2150 м' },
+          { time: '09:30', title: m.name, note: `${m.height} м · отдых и фото` },
+          { time: '13:00', title: 'Возвращение в Бишкек' },
+        ],
+      },
+    ]
+  if (m.durationDays <= 3)
+    return [
+      {
+        day: 'День 1',
+        steps: [
+          { time, title: 'Сбор группы', note: place },
+          { time: '07:30', title: 'Старт маршрута', note: m.camp.split(',')[0] },
+          { time: '13:00', title: 'Стоянка и акклиматизация', note: 'Ужин, брифинг по безопасности' },
+        ],
+      },
+      {
+        day: 'День 2',
+        steps: [
+          { time: '03:30', title: 'Выход на вершину', note: 'Налобные фонари, кошки' },
+          { time: '09:00', title: m.name, note: `${m.height} м` },
+          { time: '12:00', title: 'Контрольное время разворота', note: 'Спуск при любой погоде' },
+          { time: '19:00', title: 'Возвращение в Бишкек' },
+        ],
+      },
+    ]
+  return [
+    { day: 'День 1', steps: [{ time, title: 'Сбор группы', note: place }, { time: '15:00', title: 'Заезд в базовый лагерь', note: m.camp }] },
+    { day: 'Дни 2–8', steps: [{ time: '—', title: 'Акклиматизационные выходы', note: 'Ночёвки в лагерях 1 и 2' }] },
+    { day: 'Дни 9–15', steps: [{ time: '—', title: 'Штурм вершины', note: `${m.name}, ${m.height} м · окно по погоде` }] },
+    { day: 'Последний день', steps: [{ time: '12:00', title: 'Возвращение', note: place }] },
+  ]
+}
 
 export const reviews = [
   { name: 'Бакыт Жумабаев', date: '12 июня', rating: 5, text: 'Тропа отлично промаркирована, хижина Рацека открыта. Вышли в 3:30 — на вершине были к 9 утра, погода идеальная.' },

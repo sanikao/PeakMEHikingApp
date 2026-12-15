@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Bell, ChevronRight, Compass, Download, Droplets, MapPin, Plus, ShieldAlert, Snowflake, Sparkles, Wind } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import { getMountain, groups, mountains } from '../data'
+import { countdown, fmtDate, getMountain, groups, mountains, plural } from '../data'
+import { useTrips } from '../trips'
 import { useLang } from '../i18n'
 import { useNav } from '../nav'
 import { GroupCard, PeakTile } from '../components/cards'
@@ -11,7 +12,14 @@ import { AIFab, Avatar, IconButton, RiskBadge, SectionHeader, WeatherIcon, cx } 
 export default function Home() {
   const { t } = useLang()
   const { push, setTab, reportScroll, setHomeTone, barHidden } = useNav()
-  const next = getMountain('uchitel')
+  const { upcoming } = useTrips()
+  // nearest saved trip, or the demo hike when nothing is planned yet
+  const trip = upcoming[0]
+  const next = getMountain(trip ? trip.mountainId : 'uchitel')
+  const tripMeta = trip ? `${fmtDate(trip.dateISO)} · ${trip.mode === 'group' ? 'в группе' : 'личный'} · ${next.height} м` : `Сб, 21 июня · выход 04:00 · ${next.height} м`
+  const tripCountdown = trip ? countdown(trip.dateISO) : 'через 3 дня'
+  const tripAvatars = trip ? (trip.mode === 'group' ? ['АТ', 'ЭК', 'ТА'] : ['АТ']) : ['ЭК', 'ТА', 'МР']
+  const more = Math.max(0, upcoming.length - 1)
   const [scrolled, setScrolled] = useState(false)
 
   useEffect(() => setHomeTone('dark'), [setHomeTone])
@@ -19,7 +27,7 @@ export default function Home() {
   const actions: { label: string; icon: LucideIcon; onClick: () => void }[] = [
     { label: t('qa.find'), icon: Compass, onClick: () => setTab('peaks') },
     { label: t('qa.ai'), icon: Sparkles, onClick: () => push({ name: 'ai' }) },
-    { label: t('qa.create'), icon: Plus, onClick: () => push({ name: 'placeholder', title: t('qa.create'), icon: 'plus' }) },
+    { label: t('qa.create'), icon: Plus, onClick: () => push({ name: 'plan' }) },
     { label: t('qa.offline'), icon: Download, onClick: () => push({ name: 'placeholder', title: t('qa.offline'), icon: 'download' }) },
   ]
 
@@ -73,26 +81,31 @@ export default function Home() {
         <section className="pt-9">
           <SectionHeader title={t('home.upcoming')} />
           <div className="px-5 pt-3">
-            <button onClick={() => push({ name: 'mountain', id: next.id })} className="press w-full text-left">
+            <button onClick={() => push(trip?.groupId ? { name: 'group', id: trip.groupId } : { name: 'mountain', id: next.id })} className="press w-full text-left">
               <div className="relative h-[200px] overflow-hidden rounded-card bg-fill">
                 <img src={next.photo} alt="" className="absolute inset-0 size-full object-cover" />
                 <div className="absolute left-3 top-3">
                   <RiskBadge risk={next.risk} size="sm" variant="glass" />
                 </div>
-                <div className="absolute right-3 top-3 rounded-full bg-black/35 px-3 py-1.5 text-[12px] font-semibold text-white backdrop-blur-md">через 3 дня</div>
+                <div className="absolute right-3 top-3 rounded-full bg-black/35 px-3 py-1.5 text-[12px] font-semibold text-white backdrop-blur-md">{tripCountdown}</div>
               </div>
               <div className="flex items-center gap-3 px-1 pt-3">
                 <div className="min-w-0 flex-1">
                   <div className="text-[17px] font-semibold text-ink">{next.name}</div>
-                  <div className="mt-0.5 text-[14px] text-ink-2">Сб, 21 июня · выход 04:00 · {next.height} м</div>
+                  <div className="mt-0.5 text-[14px] text-ink-2">{tripMeta}</div>
                 </div>
                 <div className="flex -space-x-2">
-                  {['ЭК', 'ТА', 'МР'].map((a) => (
+                  {tripAvatars.map((a) => (
                     <Avatar key={a} initials={a} size={28} ring />
                   ))}
                 </div>
               </div>
             </button>
+            {more > 0 && (
+              <p className="px-1 pt-2 text-[13px] text-ink-2">
+                Ещё {more} {plural(more, 'поход', 'похода', 'походов')} в планах
+              </p>
+            )}
           </div>
         </section>
 
@@ -120,7 +133,7 @@ export default function Home() {
         <section className="pt-10">
           <SectionHeader title={t('home.groups')} action={t('btn.all')} onAction={() => setTab('groups')} />
           <div className="flex flex-col gap-3 px-5 pt-3">
-            {groups.map((g) => (
+            {groups.slice(0, 3).map((g) => (
               <GroupCard key={g.id} g={g} />
             ))}
           </div>

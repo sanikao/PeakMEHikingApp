@@ -1,5 +1,6 @@
-import { Bookmark, Clock, MapPin, Mountain as MountainIcon, Star } from 'lucide-react'
-import type { Group, Mountain } from '../data'
+import { Bookmark, Check, Clock, MapPin, Mountain as MountainIcon, Star } from 'lucide-react'
+import { getMountain, type Group, type Mountain } from '../data'
+import { useTrips } from '../trips'
 import { useLang } from '../i18n'
 import { useNav } from '../nav'
 import { Avatar, Button, DifficultyBadge, IconButton, RiskBadge } from '../ui'
@@ -69,7 +70,7 @@ export function GroupCard({ g }: { g: Group }) {
   const { push } = useNav()
   const { t } = useLang()
   const few = g.seatsLeft <= 2
-  const open = () => push({ name: 'placeholder', title: g.title, icon: 'users' })
+  const open = () => push({ name: 'group', id: g.id })
   return (
     <div className="rounded-card border border-hair bg-surface p-4">
       <button onClick={open} className="flex w-full gap-3.5 text-left">
@@ -102,5 +103,50 @@ export function GroupCard({ g }: { g: Group }) {
         </Button>
       </div>
     </div>
+  )
+}
+
+/** Groups tab card: photo, date, peak, meeting point, participants and seats. */
+export function GroupTile({ g }: { g: Group }) {
+  const { push } = useNav()
+  const { isJoined, seatsLeft, members } = useTrips()
+  const m = getMountain(g.mountainId)
+  const left = seatsLeft(g)
+  const joined = isJoined(g.id)
+  const people = members(g)
+  return (
+    <button onClick={() => push({ name: 'group', id: g.id })} className="press block w-full overflow-hidden rounded-card border border-hair bg-surface text-left">
+      <div className="relative h-[150px] bg-fill">
+        <img src={g.photo} alt="" className="absolute inset-0 size-full object-cover" />
+        <div className="absolute left-3 top-3 rounded-full bg-black/35 px-3 py-1.5 text-[12px] font-semibold text-white backdrop-blur-md">{g.date}</div>
+        {joined && (
+          <div className="absolute right-3 top-3 flex items-center gap-1 rounded-full bg-surface px-2.5 py-1.5 text-[12px] font-semibold text-primary">
+            <Check size={13} style={{ strokeWidth: 2.5 }} /> {g.mine ? 'Ваша группа' : 'Вы в группе'}
+          </div>
+        )}
+      </div>
+      <div className="p-4">
+        <h3 className="text-[17px] leading-[22px] font-semibold text-ink">{g.title}</h3>
+        <div className="mt-1 flex items-center gap-1.5 text-[14px] text-ink-2">
+          <MountainIcon size={14} /> {m.name} · {m.height} м
+        </div>
+        <div className="mt-1 flex items-center gap-1.5 text-[14px] text-ink-2">
+          <MapPin size={14} /> {g.meet}
+        </div>
+        <div className="mt-4 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="flex -space-x-1.5">
+              {people.slice(0, 5).map((a) => (
+                <Avatar key={a} initials={a} size={26} ring />
+              ))}
+            </div>
+            <span className={left === 0 ? 'text-[13px] font-medium text-ink-2' : left <= 2 ? 'text-[13px] font-semibold text-[#B25E1E] dark:text-[#F0B47E]' : 'text-[13px] font-medium text-ink'}>
+              {left === 0 ? 'Мест нет' : `Осталось ${left} ${left === 1 ? 'место' : left < 5 ? 'места' : 'мест'} из ${g.seatsTotal}`}
+            </span>
+          </div>
+          <span className="text-[14px] font-semibold text-ink">{g.price ? `${g.price.toLocaleString('ru-RU')} сом` : 'Бесплатно'}</span>
+        </div>
+      </div>
+    </button>
   )
 }

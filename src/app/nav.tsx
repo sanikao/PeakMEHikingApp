@@ -7,6 +7,10 @@ export type Route =
   | { name: 'mountain'; id: string }
   | { name: 'settings' }
   | { name: 'weather'; id: string }
+  /** Trip form; `group` opens it in group-creation mode. */
+  | { name: 'plan'; mountainId?: string; group?: boolean }
+  | { name: 'group'; id: string }
+  | { name: 'chat'; id: string }
   /** `intent: 'assess'` opens the chat with a ready risk assessment. */
   | { name: 'ai'; mountainId?: string; day?: number; intent?: 'assess' }
   | { name: 'placeholder'; title: string; icon?: 'sparkles' | 'bell' | 'plus' | 'download' | 'shield' | 'users' | 'calendar' }

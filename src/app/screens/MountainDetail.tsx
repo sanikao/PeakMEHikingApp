@@ -183,7 +183,7 @@ export default function MountainDetail({ id }: { id: string }) {
         <Button size="md" variant="secondary" className="flex-1" onClick={() => push({ name: 'placeholder', title: `${t('btn.findGroup')}: ${m.name}`, icon: 'users' })}>
           {t('btn.findGroup')}
         </Button>
-        <Button size="md" className="flex-[1.5]" onClick={() => push({ name: 'placeholder', title: t('btn.plan'), icon: 'calendar' })}>
+        <Button size="md" className="flex-[1.5]" onClick={() => push({ name: 'plan', mountainId: m.id })}>
           {t('btn.plan')}
         </Button>
       </div>

@@ -6,6 +6,11 @@ import Settings from './app/screens/Settings'
 import MapScreen from './app/screens/MapScreen'
 import Weather from './app/screens/Weather'
 import Assistant from './app/screens/Assistant'
+import PlanTrip from './app/screens/PlanTrip'
+import Groups from './app/screens/Groups'
+import GroupDetail from './app/screens/GroupDetail'
+import GroupChat from './app/screens/GroupChat'
+import { TripsProvider } from './app/trips'
 import { NavContext, type Route, type StatusTone, type Tab } from './app/nav'
 import { HomeIndicator, StatusBar, cx } from './app/ui'
 import Splash from './app/screens/Splash'
@@ -92,7 +97,7 @@ function Prototype() {
   const baseTone: StatusTone =
     phase === 'splash' || phase === 'onboarding' ? 'light' : phase === 'main'
         ? top
-          ? top.name === 'mountain'
+          ? top.name === 'mountain' || top.name === 'group'
             ? detailTone
             : 'dark'
           : tab === 'home'
@@ -124,7 +129,8 @@ function Prototype() {
             {tab === 'home' && <Home />}
             {tab === 'peaks' && <Catalog />}
             {tab === 'map' && <MapScreen />}
-            {(tab === 'groups' || tab === 'profile') && <TabPlaceholder tab={tab} />}
+            {tab === 'groups' && <Groups />}
+            {tab === 'profile' && <TabPlaceholder tab={tab} />}
           </div>
           <TabBar />
           {stack.map((r, i) => (
@@ -135,6 +141,12 @@ function Prototype() {
                 <Settings />
               ) : r.name === 'weather' ? (
                 <Weather id={r.id} />
+              ) : r.name === 'plan' ? (
+                <PlanTrip mountainId={r.mountainId} group={r.group} />
+              ) : r.name === 'group' ? (
+                <GroupDetail id={r.id} />
+              ) : r.name === 'chat' ? (
+                <GroupChat id={r.id} />
               ) : r.name === 'ai' ? (
                 <Assistant mountainId={r.mountainId} day={r.day} intent={r.intent} />
               ) : (
@@ -154,6 +166,7 @@ export default function App() {
   const scale = useFitScale()
   return (
     <ThemeProvider>
+    <TripsProvider>
     <LangProvider>
       <div className="grid min-h-screen place-items-center overflow-hidden bg-[radial-gradient(ellipse_at_top,#EEF3EF,#D3DDD6)]">
         <div style={{ width: (W + BEZEL * 2) * scale, height: (H + BEZEL * 2) * scale }}>
@@ -169,6 +182,7 @@ export default function App() {
         </div>
       </div>
     </LangProvider>
+    </TripsProvider>
     </ThemeProvider>
   )
 }
