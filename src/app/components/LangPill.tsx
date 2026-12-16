@@ -21,7 +21,7 @@ export default function LangPill() {
         </svg>
       </button>
       {open && (
-        <div role="listbox" className="glass-light absolute right-0 top-[52px] z-20 w-[180px] animate-[fadeUp_.25s_ease-out] overflow-hidden rounded-[20px] p-1.5 shadow-float">
+        <div role="listbox" className="glass-light absolute right-0 top-[calc(var(--top-inset)_+_5px)] z-20 w-[180px] animate-[fadeUp_.25s_ease-out] overflow-hidden rounded-[20px] p-1.5 shadow-float">
           {LANGS.map((l) => (
             <button
               key={l.id}

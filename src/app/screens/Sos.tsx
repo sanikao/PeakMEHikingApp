@@ -44,7 +44,7 @@ export default function Sos() {
 
   return (
     <div className="absolute inset-0 flex flex-col bg-bg">
-      <div className="no-scrollbar flex-1 overflow-y-auto px-5 pt-[52px] pb-10">
+      <div className="no-scrollbar flex-1 overflow-y-auto px-5 pt-[calc(var(--top-inset)_+_5px)] pb-10">
         <IconButton icon={ChevronLeft} label="Назад" variant="plain" onClick={back} />
         <h1 className="mt-3 px-1 text-title text-ink">Экстренный вызов</h1>
         <p className="mt-1 px-1 text-[15px] leading-[22px] text-ink-2">

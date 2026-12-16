@@ -2,7 +2,7 @@ import { Bell, CalendarDays, Settings as SettingsIcon, ChevronLeft, Download, Ma
 import { LANGS, useLang } from '../i18n'
 import { useNav, type Route, type Tab } from '../nav'
 import { useAuth } from '../auth'
-import { TAB_SCREEN_PADDING } from '../components/TabBar'
+import { TAB_SCREEN_PADDING, bottomOffset } from '../components/TabBar'
 import { Avatar, Button, IconButton, Segmented } from '../ui'
 
 const icons: Record<NonNullable<Extract<Route, { name: 'placeholder' }>['icon']>, LucideIcon> = {
@@ -34,7 +34,7 @@ export function PlaceholderScreen({ title, icon = 'sparkles' }: { title: string;
   const { t } = useLang()
   return (
     <div className="absolute inset-0 flex flex-col bg-bg">
-      <div className="px-4 pt-[52px]">
+      <div className="px-4 pt-[calc(var(--top-inset)_+_5px)]">
         <IconButton icon={ChevronLeft} label={t('btn.back')} variant="plain" onClick={back} />
         <h1 className="mt-3 px-1 text-title text-ink">{title}</h1>
       </div>
@@ -60,7 +60,7 @@ export function TabPlaceholder({ tab }: { tab: Exclude<Tab, 'home' | 'peaks'> })
 
   if (tab === 'profile') {
     return (
-      <div className="no-scrollbar absolute inset-0 overflow-y-auto bg-bg px-5 pt-[59px]" style={{ paddingBottom: TAB_SCREEN_PADDING }}>
+      <div className="no-scrollbar absolute inset-0 overflow-y-auto bg-bg px-5 pt-[calc(var(--top-inset)_+_12px)]" style={{ paddingBottom: bottomOffset(TAB_SCREEN_PADDING) }}>
         <div className="flex items-center justify-between">
           <h1 className="text-title text-ink">{t(key)}</h1>
           <IconButton icon={SettingsIcon} label={t('settings.title')} variant="outline" onClick={() => push({ name: 'settings' })} />
@@ -83,7 +83,7 @@ export function TabPlaceholder({ tab }: { tab: Exclude<Tab, 'home' | 'peaks'> })
   }
 
   return (
-    <div className="absolute inset-0 flex flex-col bg-bg px-5 pt-[63px]" style={{ paddingBottom: TAB_SCREEN_PADDING }}>
+    <div className="absolute inset-0 flex flex-col bg-bg px-5 pt-[calc(var(--top-inset)_+_16px)]" style={{ paddingBottom: bottomOffset(TAB_SCREEN_PADDING) }}>
       <h1 className="text-title text-ink">{t(key)}</h1>
       <div className="flex flex-1 flex-col justify-center">
         <Empty icon={Icon} />

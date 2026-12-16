@@ -24,7 +24,7 @@ export default function Splash({ onDone }: { onDone: () => void }) {
         Находи свою команду.
       </p>
 
-      <div className="absolute bottom-[60px] flex flex-col items-center gap-4">
+      <div className="absolute bottom-[calc(var(--bottom-inset)_+_26px)] flex flex-col items-center gap-4">
         <div className="flex gap-1.5">
           {[0, 1, 2].map((i) => (
             <span key={i} className="size-1.5 animate-[pulseDot_1.2s_ease-in-out_infinite] rounded-full bg-white/80" style={{ animationDelay: `${i * 0.18}s` }} />

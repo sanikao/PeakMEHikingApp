@@ -66,7 +66,7 @@ export default function PlanTrip({ mountainId = 'uchitel', group = false }: { mo
 
   return (
     <div className="absolute inset-0 bg-bg">
-      <div className="no-scrollbar absolute inset-0 overflow-y-auto px-5 pt-[52px] pb-[130px]">
+      <div className="no-scrollbar absolute inset-0 overflow-y-auto px-5 pt-[calc(var(--top-inset)_+_5px)] pb-[calc(var(--bottom-inset)_+_96px)]">
         <IconButton icon={ChevronLeft} label="Назад" variant="plain" onClick={back} />
         <h1 className="mt-3 px-1 text-title text-ink">{group ? 'Создать группу' : 'Создать поход'}</h1>
 
@@ -189,7 +189,7 @@ export default function PlanTrip({ mountainId = 'uchitel', group = false }: { mo
         </div>
       </div>
 
-      <div className="absolute inset-x-0 bottom-0 z-30 border-t border-hair bg-surface px-5 pt-3 pb-[34px]">
+      <div className="absolute inset-x-0 bottom-0 z-30 border-t border-hair bg-surface px-5 pt-3 pb-[var(--bottom-inset)]">
         <Button size="md" full disabled={!valid} onClick={save}>
           Сохранить
         </Button>

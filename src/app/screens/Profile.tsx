@@ -6,7 +6,7 @@ import { useAuth, type ExperienceLevel } from '../auth'
 import { useLang } from '../i18n'
 import { useNav } from '../nav'
 import { useTrips } from '../trips'
-import { TAB_SCREEN_PADDING } from '../components/TabBar'
+import { TAB_SCREEN_PADDING, bottomOffset } from '../components/TabBar'
 import { Avatar, Button, IconButton, Segmented, Stat, cx } from '../ui'
 
 const LEVELS = ['Новичок', 'Любитель', 'Опытный', 'Альпинист'] as const
@@ -101,7 +101,7 @@ export default function Profile() {
       })
 
   return (
-    <div className="no-scrollbar absolute inset-0 overflow-y-auto bg-bg px-5 pt-[59px]" style={{ paddingBottom: TAB_SCREEN_PADDING - 60 }} onScroll={(e) => reportScroll(e.currentTarget.scrollTop)}>
+    <div className="no-scrollbar absolute inset-0 overflow-y-auto bg-bg px-5 pt-[calc(var(--top-inset)_+_12px)]" style={{ paddingBottom: bottomOffset(TAB_SCREEN_PADDING - 60) }} onScroll={(e) => reportScroll(e.currentTarget.scrollTop)}>
       <div className="flex items-center justify-between">
         <h1 className="text-title text-ink">{t('nav.profile')}</h1>
         <IconButton icon={SettingsIcon} label={t('settings.title')} variant="outline" onClick={() => push({ name: 'settings' })} />

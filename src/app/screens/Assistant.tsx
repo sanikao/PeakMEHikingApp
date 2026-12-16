@@ -171,7 +171,7 @@ export default function Assistant({ mountainId = 'uchitel', day = 0, intent }: {
   return (
     <div className="absolute inset-0 flex flex-col bg-bg">
       {/* header with context chips */}
-      <header className="border-b border-hair bg-surface px-4 pt-[52px] pb-3">
+      <header className="border-b border-hair bg-surface px-4 pt-[calc(var(--top-inset)_+_5px)] pb-3">
         <div className="flex items-center gap-2">
           <IconButton icon={ChevronLeft} label={t('btn.back')} variant="plain" onClick={back} />
           <div className="min-w-0 flex-1">
@@ -228,7 +228,7 @@ export default function Assistant({ mountainId = 'uchitel', day = 0, intent }: {
       </div>
 
       {/* suggested prompts + input */}
-      <div className="border-t border-hair bg-surface pt-3 pb-[30px]">
+      <div className="border-t border-hair bg-surface pt-3 pb-[calc(var(--bottom-inset)_-_4px)]">
         <div className="no-scrollbar flex gap-2 overflow-x-auto px-4">
           {prompts.map((p) => (
             <button key={p} onClick={() => send(p === ASSESS_PROMPT ? `${p} на ${w.day.toLowerCase()}, ${w.date} июня` : p)} className="press h-9 shrink-0 rounded-full border border-hair px-3.5 text-[13px] font-medium whitespace-nowrap text-ink">

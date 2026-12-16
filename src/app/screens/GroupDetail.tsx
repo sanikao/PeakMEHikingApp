@@ -27,7 +27,7 @@ export default function GroupDetail({ id }: { id: string }) {
   return (
     <div className="absolute inset-0 bg-bg">
       <div
-        className="no-scrollbar absolute inset-0 overflow-y-auto pb-[130px]"
+        className="no-scrollbar absolute inset-0 overflow-y-auto pb-[calc(var(--bottom-inset)_+_96px)]"
         onScroll={(e) => {
           const y = e.currentTarget.scrollTop
           if (img.current) img.current.style.transform = `translate3d(0, ${Math.max(0, y) * 0.35}px, 0)`
@@ -148,14 +148,14 @@ export default function GroupDetail({ id }: { id: string }) {
       </div>
 
       {/* top controls */}
-      <div className={cx('absolute inset-x-0 top-0 z-30 flex h-[99px] items-end gap-2 px-4 pb-2 transition-colors duration-300', compact ? 'border-b border-hair bg-surface' : 'bg-transparent')}>
+      <div className={cx('absolute inset-x-0 top-0 z-30 flex h-[calc(var(--top-inset)_+_52px)] items-end gap-2 px-4 pb-2 transition-colors duration-300', compact ? 'border-b border-hair bg-surface' : 'bg-transparent')}>
         <IconButton icon={ChevronLeft} label="Назад" variant={compact ? 'plain' : 'glass'} onClick={back} />
         <div className={cx('min-w-0 flex-1 truncate text-center text-[16px] font-semibold text-ink transition-opacity', compact ? 'opacity-100' : 'opacity-0')}>{g.title}</div>
         <IconButton icon={Share2} label="Поделиться" variant={compact ? 'plain' : 'glass'} />
       </div>
 
       {/* actions */}
-      <div className="absolute inset-x-0 bottom-0 z-30 flex gap-3 border-t border-hair bg-surface px-5 pt-3 pb-[34px]">
+      <div className="absolute inset-x-0 bottom-0 z-30 flex gap-3 border-t border-hair bg-surface px-5 pt-3 pb-[var(--bottom-inset)]">
         {joined ? (
           <>
             <div className="flex h-[52px] flex-1 items-center justify-center gap-1.5 rounded-full bg-mist text-[15px] font-semibold text-primary">

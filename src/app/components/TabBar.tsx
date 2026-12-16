@@ -19,13 +19,20 @@ export const ABOVE_TAB_BAR = TAB_BAR_BOTTOM + TAB_BAR_HEIGHT + 16
 /** Bottom padding for scrollable tab screens (tab bar + AI button + air). */
 export const TAB_SCREEN_PADDING = ABOVE_TAB_BAR + 52 + 24
 
+/**
+ * The constants above are measured in the desktop phone frame, whose bottom inset is 34px.
+ * bottomOffset() turns such a value into CSS that follows the real device's bottom inset
+ * (see --bottom-inset in index.css); in the frame it resolves to exactly the same pixels.
+ */
+export const bottomOffset = (px: number) => `calc(var(--bottom-inset) + ${px - 34}px)`
+
 /** Floating white tab bar: 5 equal slots, map in the centre inside its own slot; hides on scroll down. */
 export default function TabBar() {
   const { tab, setTab, barHidden } = useNav()
   const { t } = useLang()
   return (
     <nav
-      style={{ bottom: TAB_BAR_BOTTOM, height: TAB_BAR_HEIGHT }}
+      style={{ bottom: bottomOffset(TAB_BAR_BOTTOM), height: TAB_BAR_HEIGHT }}
       className={cx(
         'absolute inset-x-4 z-40 flex items-center rounded-[24px] bg-elevated px-1.5 shadow-[0_4px_24px_rgba(15,31,24,0.10)] transition-transform duration-500 ease-[cubic-bezier(.2,.8,.2,1)]',
         barHidden && 'translate-y-[120px]',

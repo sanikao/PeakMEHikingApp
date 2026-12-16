@@ -159,7 +159,7 @@ export function IconButton({
 }
 
 /** Floating AI assistant: 52px round green button; shows its label only while `expanded` (screen at top). */
-export function AIFab({ onClick, bottom, hidden, expanded }: { onClick: () => void; bottom: number; hidden?: boolean; expanded?: boolean }) {
+export function AIFab({ onClick, bottom, hidden, expanded }: { onClick: () => void; bottom: number | string; hidden?: boolean; expanded?: boolean }) {
   const { t } = useLang()
   return (
     <button
@@ -381,7 +381,7 @@ export function BottomSheet({ open, title, onClose, children, footer }: { open: 
       <div className="absolute inset-0 bg-night/30" onClick={onClose} />
       <div
         className={cx(
-          'absolute inset-x-0 bottom-0 rounded-t-[24px] bg-elevated pb-[34px] transition-transform duration-500 ease-[cubic-bezier(.2,.8,.2,1)]',
+          'absolute inset-x-0 bottom-0 rounded-t-[24px] bg-elevated pb-[var(--bottom-inset)] transition-transform duration-500 ease-[cubic-bezier(.2,.8,.2,1)]',
           open ? 'translate-y-0' : 'translate-y-full',
         )}
       >

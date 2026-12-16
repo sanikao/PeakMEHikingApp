@@ -61,12 +61,12 @@ export default function Onboarding({ onStart, onSignIn }: { onStart: () => void;
       <button aria-label="Назад" className="absolute left-0 top-[120px] h-[360px] w-1/3" onClick={() => go(i - 1)} />
       <button aria-label={t('btn.next')} className="absolute right-0 top-[120px] h-[360px] w-2/3" onClick={() => go(i + 1)} />
 
-      <div className="absolute inset-x-5 top-[54px] flex items-center justify-between">
+      <div className="absolute inset-x-5 top-[calc(var(--top-inset)_+_7px)] flex items-center justify-between">
         <Logo size={26} />
         <LangPill />
       </div>
 
-      <div className="absolute inset-x-6 bottom-[42px] text-white">
+      <div className="absolute inset-x-6 bottom-[calc(var(--bottom-inset)_+_8px)] text-white">
         <div className="flex gap-1.5">
           {slides.map((_, idx) => (
             <button key={idx} aria-label={`Слайд ${idx + 1}`} onClick={() => go(idx)} className="flex h-6 flex-1 items-center">

@@ -65,6 +65,26 @@
   --animate-fade-up: fadeUp 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
+/*
+ * Screen insets. In the desktop phone frame they match the drawn status bar (47px) and
+ * home indicator (34px). On a real phone (.device-full) they follow the device safe areas.
+ */
+:root {
+  --top-inset: 47px;
+  --bottom-inset: 34px;
+}
+.device-full {
+  --top-inset: max(env(safe-area-inset-top, 0px), 12px);
+  --bottom-inset: max(env(safe-area-inset-bottom, 0px), 22px);
+}
+html.device-mode,
+html.device-mode body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--color-bg);
+}
+
 @layer base {
   html {
     -webkit-font-smoothing: antialiased;

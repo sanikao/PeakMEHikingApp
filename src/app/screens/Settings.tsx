@@ -70,7 +70,7 @@ export default function Settings() {
 
   return (
     <div className="absolute inset-0 bg-bg">
-      <div className="no-scrollbar absolute inset-0 overflow-y-auto px-5 pt-[52px] pb-16">
+      <div className="no-scrollbar absolute inset-0 overflow-y-auto px-5 pt-[calc(var(--top-inset)_+_5px)] pb-16">
         <IconButton icon={ChevronLeft} label={t('btn.back')} variant="plain" onClick={back} />
         <h1 className="mt-3 px-1 text-title text-ink">{t('settings.title')}</h1>
 

@@ -47,7 +47,7 @@ export default function Weather({ id }: { id: string }) {
 
   return (
     <div className="absolute inset-0 bg-bg">
-      <div className="no-scrollbar absolute inset-0 overflow-y-auto px-5 pt-[52px] pb-14">
+      <div className="no-scrollbar absolute inset-0 overflow-y-auto px-5 pt-[calc(var(--top-inset)_+_5px)] pb-14">
         <IconButton icon={ChevronLeft} label="Назад" variant="plain" onClick={back} />
         <h1 className="mt-3 px-1 text-title text-ink">Погода</h1>
         <p className="mt-0.5 px-1 text-[15px] text-ink-2">

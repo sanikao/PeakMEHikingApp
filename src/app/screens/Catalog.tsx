@@ -5,7 +5,7 @@ import { useLang, type TKey } from '../i18n'
 import { useNav } from '../nav'
 import { MountainCard } from '../components/cards'
 import PeakMap from '../components/PeakMap'
-import { ABOVE_TAB_BAR } from '../components/TabBar'
+import { ABOVE_TAB_BAR, bottomOffset } from '../components/TabBar'
 import { BottomSheet, Button, Chip, Segmented, cx } from '../ui'
 
 type FilterKey = 'difficulty' | 'height' | 'region' | 'duration'
@@ -63,7 +63,7 @@ export default function Catalog() {
 
   return (
     <div className="absolute inset-0 flex flex-col bg-bg">
-      <div className="px-5 pt-[63px]">
+      <div className="px-5 pt-[calc(var(--top-inset)_+_16px)]">
         <div className="flex items-center justify-between gap-4">
           <h1 className="text-title text-ink">{t('nav.peaks')}</h1>
           <div className="w-[168px]">
@@ -123,7 +123,7 @@ export default function Catalog() {
       </div>
 
       {view === 'list' ? (
-        <div className="no-scrollbar flex-1 overflow-y-auto px-5 pt-1" style={{ paddingBottom: ABOVE_TAB_BAR + 24 }} onScroll={(e) => reportScroll(e.currentTarget.scrollTop)}>
+        <div className="no-scrollbar flex-1 overflow-y-auto px-5 pt-1" style={{ paddingBottom: bottomOffset(ABOVE_TAB_BAR + 24) }} onScroll={(e) => reportScroll(e.currentTarget.scrollTop)}>
           {items.length ? (
             <div className="flex flex-col gap-7">
               {items.map((m) => (
@@ -141,7 +141,7 @@ export default function Catalog() {
           )}
         </div>
       ) : (
-        <div className="flex-1 px-5 pt-1" style={{ paddingBottom: ABOVE_TAB_BAR }}>
+        <div className="flex-1 px-5 pt-1" style={{ paddingBottom: bottomOffset(ABOVE_TAB_BAR) }}>
           <PeakMap key={items.map((m) => m.id).join()} items={items} />
         </div>
       )}

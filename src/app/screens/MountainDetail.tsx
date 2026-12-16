@@ -113,7 +113,7 @@ export default function MountainDetail({ id }: { id: string }) {
         )}
 
         {/* tabs */}
-        <div className="sticky top-[99px] z-20 mt-6 bg-bg px-5">
+        <div className="sticky top-[calc(var(--top-inset)_+_52px)] z-20 mt-6 bg-bg px-5">
           <div className="relative flex border-b border-hair" role="tablist">
             {TABS.map((k) => (
               <button
@@ -169,7 +169,7 @@ export default function MountainDetail({ id }: { id: string }) {
       </div>
 
       {/* top controls: glass on the photo, solid white once scrolled */}
-      <div className={cx('absolute inset-x-0 top-0 z-30 flex h-[99px] items-end gap-2 px-4 pb-2 transition-colors duration-300', compact ? 'border-b border-hair bg-surface' : 'bg-transparent')}>
+      <div className={cx('absolute inset-x-0 top-0 z-30 flex h-[calc(var(--top-inset)_+_52px)] items-end gap-2 px-4 pb-2 transition-colors duration-300', compact ? 'border-b border-hair bg-surface' : 'bg-transparent')}>
         <IconButton icon={ChevronLeft} label={t('btn.back')} variant={compact ? 'plain' : 'glass'} onClick={back} />
         <div className={cx('min-w-0 flex-1 truncate text-center text-[16px] font-semibold text-ink transition-opacity duration-300', compact ? 'opacity-100' : 'opacity-0')}>{m.name}</div>
         <IconButton icon={Share2} label="Поделиться" variant={compact ? 'plain' : 'glass'} />
@@ -179,7 +179,7 @@ export default function MountainDetail({ id }: { id: string }) {
       <AIFab bottom={FAB_BOTTOM} expanded={y < 24} onClick={() => push({ name: 'ai', mountainId: m.id, day })} />
 
       {/* sticky actions */}
-      <div className="absolute inset-x-0 bottom-0 z-30 flex gap-3 border-t border-hair bg-surface px-5 pt-3 pb-[34px]">
+      <div className="absolute inset-x-0 bottom-0 z-30 flex gap-3 border-t border-hair bg-surface px-5 pt-3 pb-[var(--bottom-inset)]">
         <Button size="md" variant="secondary" className="flex-1" onClick={() => push({ name: 'placeholder', title: `${t('btn.findGroup')}: ${m.name}`, icon: 'users' })}>
           {t('btn.findGroup')}
         </Button>

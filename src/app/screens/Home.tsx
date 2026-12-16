@@ -8,7 +8,7 @@ import { useLang } from '../i18n'
 import { useNav } from '../nav'
 import { GroupCard, PeakTile } from '../components/cards'
 import ReturnCheck from '../components/ReturnCheck'
-import { ABOVE_TAB_BAR, TAB_SCREEN_PADDING } from '../components/TabBar'
+import { ABOVE_TAB_BAR, TAB_SCREEN_PADDING, bottomOffset } from '../components/TabBar'
 import { AIFab, Avatar, IconButton, RiskBadge, SectionHeader, WeatherIcon, cx } from '../ui'
 
 export default function Home() {
@@ -38,14 +38,14 @@ export default function Home() {
     <div className="absolute inset-0 bg-bg">
       <div
         className="no-scrollbar absolute inset-0 overflow-y-auto"
-        style={{ paddingBottom: TAB_SCREEN_PADDING }}
+        style={{ paddingBottom: bottomOffset(TAB_SCREEN_PADDING) }}
         onScroll={(e) => {
           const y = e.currentTarget.scrollTop
           setScrolled(y > 24)
           reportScroll(y)
         }}
       >
-        <header className="flex items-center gap-3 px-5 pt-[63px]">
+        <header className="flex items-center gap-3 px-5 pt-[calc(var(--top-inset)_+_16px)]">
           <div className="min-w-0 flex-1">
             <h1 className="truncate text-title text-ink">{firstName ? `${t('home.greeting')}, ${firstName}!` : `${t('home.greeting')}!`}</h1>
             <p className="mt-0.5 text-[15px] text-ink-2">{t('home.sub')}</p>
@@ -183,7 +183,7 @@ export default function Home() {
       </div>
 
       <div className={cx('pointer-events-none absolute inset-x-0 top-0 z-20 h-[47px] bg-bg transition-shadow duration-300', scrolled && 'shadow-[0_1px_0_var(--color-hair)]')} />
-      <AIFab bottom={ABOVE_TAB_BAR} hidden={barHidden} expanded={!scrolled} onClick={() => push({ name: 'ai' })} />
+      <AIFab bottom={bottomOffset(ABOVE_TAB_BAR)} hidden={barHidden} expanded={!scrolled} onClick={() => push({ name: 'ai' })} />
     </div>
   )
 }

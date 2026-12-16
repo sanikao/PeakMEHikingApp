@@ -5,7 +5,7 @@ import { useLang, type TKey } from '../i18n'
 import { useNav } from '../nav'
 import { useTrips } from '../trips'
 import { GroupTile } from '../components/cards'
-import { TAB_SCREEN_PADDING } from '../components/TabBar'
+import { TAB_SCREEN_PADDING, bottomOffset } from '../components/TabBar'
 import { BottomSheet, Button, Chip, cx } from '../ui'
 
 const DATES = [
@@ -45,7 +45,7 @@ export default function Groups() {
 
   return (
     <div className="absolute inset-0 flex flex-col bg-bg">
-      <div className="px-5 pt-[59px]">
+      <div className="px-5 pt-[calc(var(--top-inset)_+_12px)]">
         <div className="flex items-center justify-between gap-3">
           <h1 className="text-title text-ink">{t('nav.groups')}</h1>
           <Button size="sm" icon={Plus} onClick={() => push({ name: 'plan', group: true })}>
@@ -68,7 +68,7 @@ export default function Groups() {
         {items.length} {word(items.length)} рядом с Бишкеком
       </div>
 
-      <div className="no-scrollbar flex-1 overflow-y-auto px-5 pt-1" style={{ paddingBottom: TAB_SCREEN_PADDING - 60 }} onScroll={(e) => reportScroll(e.currentTarget.scrollTop)}>
+      <div className="no-scrollbar flex-1 overflow-y-auto px-5 pt-1" style={{ paddingBottom: bottomOffset(TAB_SCREEN_PADDING - 60) }} onScroll={(e) => reportScroll(e.currentTarget.scrollTop)}>
         {items.length ? (
           <div className="flex flex-col gap-4">
             {items.map((g) => (

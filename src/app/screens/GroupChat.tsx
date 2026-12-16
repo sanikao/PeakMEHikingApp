@@ -72,7 +72,7 @@ export default function GroupChat({ id }: { id: string }) {
 
   return (
     <div className="absolute inset-0 flex flex-col bg-bg">
-      <header className="border-b border-hair bg-surface px-4 pt-[52px] pb-2.5">
+      <header className="border-b border-hair bg-surface px-4 pt-[calc(var(--top-inset)_+_5px)] pb-2.5">
         <div className="flex items-center gap-2.5">
           <IconButton icon={ChevronLeft} label="Назад" variant="plain" onClick={back} />
           <img src={g.photo} alt="" className="size-10 rounded-full object-cover" />
@@ -158,7 +158,7 @@ export default function GroupChat({ id }: { id: string }) {
       </div>
 
       <form
-        className="flex items-center gap-2 border-t border-hair bg-surface px-3 pt-3 pb-[30px]"
+        className="flex items-center gap-2 border-t border-hair bg-surface px-3 pt-3 pb-[calc(var(--bottom-inset)_-_4px)]"
         onSubmit={(e) => {
           e.preventDefault()
           send()

@@ -33,6 +33,37 @@ const W = 390
 const H = 844
 const BEZEL = 12
 
+/**
+ * Real phones get the app full screen; larger screens keep the presentation phone frame.
+ * `?frame=1` forces the frame and `?frame=0` forces full screen (handy for demos and testing).
+ */
+const MOBILE_QUERY = '(max-width: 500px), (pointer: coarse) and (max-height: 500px)'
+
+function useFullScreen() {
+  const forced = (() => {
+    try {
+      const f = new URLSearchParams(window.location.search).get('frame')
+      return f === '1' ? false : f === '0' ? true : null
+    } catch {
+      return null
+    }
+  })()
+  const [mobile, setMobile] = useState(() => window.matchMedia(MOBILE_QUERY).matches)
+  useEffect(() => {
+    const mq = window.matchMedia(MOBILE_QUERY)
+    const on = () => setMobile(mq.matches)
+    mq.addEventListener('change', on)
+    return () => mq.removeEventListener('change', on)
+  }, [])
+  const full = forced ?? mobile
+  // Lock page scrolling and bounce on the document while the app fills the screen
+  useEffect(() => {
+    document.documentElement.classList.toggle('device-mode', full)
+    return () => document.documentElement.classList.remove('device-mode')
+  }, [full])
+  return full
+}
+
 function useFitScale() {
   const calc = () => Math.min(1, (window.innerHeight - 32) / (H + BEZEL * 2), (window.innerWidth - 32) / (W + BEZEL * 2))
   const [s, setS] = useState(calc)
@@ -44,7 +75,7 @@ function useFitScale() {
   return s
 }
 
-function Prototype() {
+function Prototype({ framed }: { framed: boolean }) {
   const { ready, user, signOut } = useAuth()
   // Returning users (saved Supabase session) get the animated launch instead of splash + onboarding
   const [phase, setPhase] = useState<Phase>(() => (hasStoredSession() ? 'main' : 'splash'))
@@ -127,7 +158,8 @@ function Prototype() {
 
   return (
     <NavContext.Provider value={{ tab, setTab, push, back, setStatusTone: setDetailTone, setHomeTone, reportScroll, barHidden, saved, toggleSaved, logout }}>
-      <StatusBar tone={tone} />
+      {/* Drawn status bar and home indicator belong to the desktop frame; real phones have their own */}
+      {framed && <StatusBar tone={tone} />}
       {phase === 'splash' && <Splash onDone={onSplashDone} />}
       {phase === 'onboarding' && <Onboarding onStart={() => openAuth('signup')} onSignIn={() => openAuth('signin')} />}
       {phase === 'auth' && (
@@ -179,7 +211,7 @@ function Prototype() {
         </div>
       )}
       {phase === 'main' && launching && <Launch onDone={onLaunchDone} />}
-      <HomeIndicator tone={phase === 'splash' || launching || (phase === 'main' && dark) ? 'light' : 'dark'} />
+      {framed && <HomeIndicator tone={phase === 'splash' || launching || (phase === 'main' && dark) ? 'light' : 'dark'} />}
     </NavContext.Provider>
   )
 }
@@ -195,12 +227,18 @@ function UserTrips({ children }: { children: ReactNode }) {
 }
 
 export default function App() {
+  const full = useFullScreen()
   const scale = useFitScale()
   return (
     <ThemeProvider>
     <AuthProvider>
     <LangProvider>
     <UserTrips>
+      {full ? (
+        <div className="device-full fixed inset-0 overflow-hidden bg-bg font-sans text-ink" style={{ height: '100dvh' }}>
+          <Prototype framed={false} />
+        </div>
+      ) : (
       <div className="grid min-h-screen place-items-center overflow-hidden bg-[radial-gradient(ellipse_at_top,#EEF3EF,#D3DDD6)]">
         <div style={{ width: (W + BEZEL * 2) * scale, height: (H + BEZEL * 2) * scale }}>
           <div
@@ -209,11 +247,12 @@ export default function App() {
           >
             <div className="relative overflow-hidden rounded-[52px] bg-bg font-sans text-ink" style={{ width: W, height: H }}>
               <div className="pointer-events-none absolute left-1/2 top-[11px] z-[70] h-[35px] w-[124px] -translate-x-1/2 rounded-full bg-black" />
-              <Prototype />
+              <Prototype framed />
             </div>
           </div>
         </div>
       </div>
+      )}
     </UserTrips>
     </LangProvider>
     </AuthProvider>

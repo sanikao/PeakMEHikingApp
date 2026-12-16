@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { ChevronDown, CloudDownload, Droplets, Flag, Layers, LocateFixed, Mountain, Navigation, Plus, Minus, Tent } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { getMountain } from '../data'
-import { TAB_BAR_BOTTOM, TAB_BAR_HEIGHT } from '../components/TabBar'
+import { TAB_BAR_BOTTOM, TAB_BAR_HEIGHT, bottomOffset } from '../components/TabBar'
 import { useNav } from '../nav'
 import { ElevationProfile, Stat, cx } from '../ui'
 
@@ -87,7 +87,7 @@ export default function MapScreen() {
     setPos({ user: at(PROGRESS), wps: WAYPOINTS.map((w) => at(w.f)) })
   }, [])
 
-  const sheetBottom = TAB_BAR_BOTTOM + TAB_BAR_HEIGHT + 12
+  const sheetBottom = bottomOffset(TAB_BAR_BOTTOM + TAB_BAR_HEIGHT + 12)
 
   return (
     <div className="absolute inset-0 overflow-hidden bg-[#EEF1EA] dark:bg-[#121A16]">
@@ -139,7 +139,7 @@ export default function MapScreen() {
       )}
 
       {/* top: route card + SOS */}
-      <div className="absolute inset-x-4 top-[56px] flex items-start gap-3">
+      <div className="absolute inset-x-4 top-[calc(var(--top-inset)_+_9px)] flex items-start gap-3">
         <div className="flex min-w-0 flex-1 items-center gap-3 rounded-[18px] bg-surface p-3 shadow-subtle">
           <span className="grid size-10 shrink-0 place-items-center rounded-full bg-fill text-primary">
             <Navigation size={18} />
@@ -161,7 +161,7 @@ export default function MapScreen() {
       </div>
 
       {/* map controls */}
-      <div className="absolute right-4 top-[150px] flex flex-col gap-2">
+      <div className="absolute right-4 top-[calc(var(--top-inset)_+_103px)] flex flex-col gap-2">
         <div className="flex flex-col overflow-hidden rounded-full border border-hair bg-surface">
           <button aria-label="Приблизить" className="grid size-11 place-items-center text-ink"><Plus size={18} /></button>
           <button aria-label="Отдалить" className="grid size-11 place-items-center border-t border-hair text-ink"><Minus size={18} /></button>
