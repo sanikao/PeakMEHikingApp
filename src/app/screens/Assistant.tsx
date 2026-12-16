@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowUp, CalendarDays, Check, ChevronLeft, Info, Mountain as MountainIcon, Sparkles } from 'lucide-react'
 import { getMountain, weekWeather, type Mountain, type Risk } from '../data'
 import { useLang } from '../i18n'
+import { useAuth } from '../auth'
 import { useNav } from '../nav'
 import { IconButton, cx, riskColor } from '../ui'
 
@@ -130,12 +131,13 @@ export default function Assistant({ mountainId = 'uchitel', day = 0, intent }: {
   const w = weekWeather[day]
   const { back } = useNav()
   const { t } = useLang()
+  const { firstName } = useAuth()
   const nextId = useRef(3)
   const scroller = useRef<HTMLDivElement>(null)
   const [typing, setTyping] = useState(false)
   const [input, setInput] = useState('')
   const [msgs, setMsgs] = useState<Msg[]>(() => [
-    { id: 0, role: 'ai', kind: 'text', text: `Салам, Айбек! Я помогу оценить риски и собрать снаряжение для восхождения на ${m.name}.` },
+    { id: 0, role: 'ai', kind: 'text', text: `Салам${firstName ? `, ${firstName}` : ''}! Я помогу оценить риски и собрать снаряжение для восхождения на ${m.name}.` },
     ...(intent === 'assess'
       ? ([
           { id: 1, role: 'user', kind: 'text', text: `${ASSESS_PROMPT} на ${w.day.toLowerCase()}, ${w.date} июня` },

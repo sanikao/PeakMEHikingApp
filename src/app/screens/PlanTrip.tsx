@@ -3,6 +3,7 @@ import { Check, ChevronLeft, ChevronRight, Clock, MapPin, Minus, Phone, Plus, Sh
 import { TODAY, addDays, fmtDate, getMountain, mountains, toISO, weatherFor, weekday } from '../data'
 import { useNav } from '../nav'
 import { useTrips } from '../trips'
+import { useAuth } from '../auth'
 import { BottomSheet, Button, IconButton, Segmented, cx, riskColor } from '../ui'
 
 function Field({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
@@ -22,6 +23,7 @@ const RETURN_TIMES = ['14:00', '16:00', '18:00', '20:00', '22:00']
 export default function PlanTrip({ mountainId = 'uchitel', group = false }: { mountainId?: string; group?: boolean }) {
   const { back, setTab, push } = useNav()
   const { addTrip, createGroup } = useTrips()
+  const { displayName } = useAuth()
   const [mId, setMId] = useState(mountainId)
   const m = getMountain(mId)
   const [route, setRoute] = useState(0)
@@ -29,8 +31,8 @@ export default function PlanTrip({ mountainId = 'uchitel', group = false }: { mo
   const [mode, setMode] = useState<'personal' | 'group'>(group ? 'group' : 'personal')
   const [size, setSize] = useState(8)
   const [meet, setMeet] = useState('Бишкек, Филармония, 06:00')
-  const [contactName, setContactName] = useState('Айгуль Турдубаева')
-  const [contactPhone, setContactPhone] = useState('+996 555 123 456')
+  const [contactName, setContactName] = useState('')
+  const [contactPhone, setContactPhone] = useState('')
   const [returnTime, setReturnTime] = useState('18:00')
   const [pickMountain, setPickMountain] = useState(false)
 
@@ -45,7 +47,7 @@ export default function PlanTrip({ mountainId = 'uchitel', group = false }: { mo
         mountainId: m.id,
         date: fmtDate(date),
         dateISO: date,
-        organizer: 'Айбек Турдубаев',
+        organizer: displayName,
         guide: false,
         seatsTotal: size,
         seatsLeft: size - 1,

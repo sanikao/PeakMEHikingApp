@@ -295,9 +295,9 @@ export const PEOPLE: Record<string, string> = {
   ТА: 'Тимур Алиев',
   МР: 'Мээрим Раимова',
   ЧБ: 'Чолпон Бекова',
-  АТ: 'Айбек Турдубаев',
 }
-export const ME = 'АТ'
+/** Marks the signed-in user in member lists; render their name and initials from useAuth(). */
+export const ME = '@me'
 
 /* ---------- Prototype calendar: "today" is Wed, 18 June 2025 ---------- */
 

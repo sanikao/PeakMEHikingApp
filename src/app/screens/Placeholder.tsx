@@ -1,8 +1,9 @@
 import { Bell, CalendarDays, Settings as SettingsIcon, ChevronLeft, Download, Map, Plus, ShieldCheck, Sparkles, UserRound, Users, type LucideIcon } from 'lucide-react'
 import { LANGS, useLang } from '../i18n'
 import { useNav, type Route, type Tab } from '../nav'
+import { useAuth } from '../auth'
 import { TAB_SCREEN_PADDING } from '../components/TabBar'
-import { Avatar, Button, IconButton, Segmented, Stat } from '../ui'
+import { Avatar, Button, IconButton, Segmented } from '../ui'
 
 const icons: Record<NonNullable<Extract<Route, { name: 'placeholder' }>['icon']>, LucideIcon> = {
   sparkles: Sparkles,
@@ -53,6 +54,7 @@ export function PlaceholderScreen({ title, icon = 'sparkles' }: { title: string;
 export function TabPlaceholder({ tab }: { tab: Exclude<Tab, 'home' | 'peaks'> }) {
   const { t, lang, setLang } = useLang()
   const { push } = useNav()
+  const { displayName, initials } = useAuth()
   const map = { map: [Map, 'nav.map'], groups: [Users, 'nav.groups'], profile: [UserRound, 'nav.profile'] } as const
   const [Icon, key] = map[tab]
 
@@ -64,16 +66,10 @@ export function TabPlaceholder({ tab }: { tab: Exclude<Tab, 'home' | 'peaks'> })
           <IconButton icon={SettingsIcon} label={t('settings.title')} variant="outline" onClick={() => push({ name: 'settings' })} />
         </div>
         <div className="mt-6 flex items-center gap-4">
-          <Avatar initials="АТ" size={64} color="#2F6B4F" />
+          <Avatar initials={initials} size={64} color="#2F6B4F" />
           <div>
-            <div className="text-[18px] font-semibold text-ink">Айбек Турдубаев</div>
-            <div className="mt-0.5 text-[14px] text-ink-2">Бишкек</div>
+            <div className="text-[18px] font-semibold text-ink">{displayName}</div>
           </div>
-        </div>
-        <div className="mt-6 grid grid-cols-3 border-y border-hair py-4">
-          <Stat value={12} label="восхождений" size={22} />
-          <Stat value={4740} unit="м" label="высшая точка" size={22} />
-          <Stat value={186} unit="км" label="пройдено" size={22} />
         </div>
         <h2 className="mt-8 text-section text-ink">{t('ob.lang')}</h2>
         <div className="mt-3">

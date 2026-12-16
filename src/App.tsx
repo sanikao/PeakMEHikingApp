@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { LangProvider } from './app/i18n'
-import { ThemeProvider, usePersisted, useTheme } from './app/theme'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { LangProvider, type TKey } from './app/i18n'
+import { ThemeProvider, useTheme } from './app/theme'
+import { AuthProvider, useAuth } from './app/auth'
+import { hasStoredSession } from './lib/supabase'
 import Launch from './app/screens/Launch'
 import Settings from './app/screens/Settings'
 import MapScreen from './app/screens/MapScreen'
@@ -17,15 +19,15 @@ import { NavContext, type Route, type StatusTone, type Tab } from './app/nav'
 import { HomeIndicator, StatusBar, cx } from './app/ui'
 import Splash from './app/screens/Splash'
 import Onboarding from './app/screens/Onboarding'
-import PhoneSignIn from './app/screens/PhoneSignIn'
-import SmsCode from './app/screens/SmsCode'
+import EmailAuth, { type AuthMode } from './app/screens/EmailAuth'
+import EmailCode from './app/screens/EmailCode'
 import Home from './app/screens/Home'
 import Catalog from './app/screens/Catalog'
 import MountainDetail from './app/screens/MountainDetail'
 import { PlaceholderScreen } from './app/screens/Placeholder'
 import TabBar from './app/components/TabBar'
 
-type Phase = 'splash' | 'onboarding' | 'phone' | 'code' | 'main'
+type Phase = 'splash' | 'onboarding' | 'auth' | 'code' | 'main'
 
 const W = 390
 const H = 844
@@ -43,19 +45,21 @@ function useFitScale() {
 }
 
 function Prototype() {
-  // Returning (logged-in) users get the animated launch instead of splash + onboarding
-  const [loggedIn, setLoggedIn] = usePersisted('peakme.loggedIn', false)
-  const [phase, setPhase] = useState<Phase>(() => (loggedIn ? 'main' : 'splash'))
-  const [launching, setLaunching] = useState(loggedIn)
+  const { ready, user, signOut } = useAuth()
+  // Returning users (saved Supabase session) get the animated launch instead of splash + onboarding
+  const [phase, setPhase] = useState<Phase>(() => (hasStoredSession() ? 'main' : 'splash'))
+  const [launching, setLaunching] = useState(() => hasStoredSession())
   const { dark } = useTheme()
-  const [phone, setPhone] = useState('')
+  const [authMode, setAuthMode] = useState<AuthMode>('signup')
+  const [codeEmail, setCodeEmail] = useState('')
+  const [codeNotice, setCodeNotice] = useState<TKey | undefined>()
   const [tab, setTabState] = useState<Tab>('home')
   const [stack, setStack] = useState<Route[]>([])
   const [detailTone, setDetailTone] = useState<StatusTone>('light')
   const [homeTone, setHomeTone] = useState<StatusTone>('dark')
   const [barHidden, setBarHidden] = useState(false)
   const lastY = useRef(0)
-  const [saved, setSaved] = useState<Set<string>>(new Set(['alakul']))
+  const [saved, setSaved] = useState<Set<string>>(() => new Set())
 
   const push = useCallback((r: Route) => setStack((s) => [...s, r]), [])
   const back = useCallback(() => setStack((s) => s.slice(0, -1)), [])
@@ -82,18 +86,30 @@ function Prototype() {
     [],
   )
   const onSplashDone = useCallback(() => setPhase('onboarding'), [])
-  const enterApp = useCallback(() => {
-    setLoggedIn(true)
-    setPhase('main')
-  }, [setLoggedIn])
-  const onCodeDone = enterApp
   const onLaunchDone = useCallback(() => setLaunching(false), [])
+  const openAuth = (m: AuthMode) => {
+    setAuthMode(m)
+    setPhase('auth')
+  }
+  // The Supabase session decides what is shown: signing in opens the app, signing out returns to onboarding.
+  useEffect(() => {
+    if (!ready) return
+    if (user && phase !== 'main') {
+      setStack([])
+      setTabState('home')
+      setSaved(new Set())
+      setPhase('main')
+    } else if (!user && phase === 'main') {
+      setStack([])
+      setTabState('home')
+      setSaved(new Set())
+      setLaunching(false)
+      setPhase('onboarding')
+    }
+  }, [ready, user, phase])
   const logout = useCallback(() => {
-    setLoggedIn(false)
-    setStack([])
-    setTabState('home')
-    setPhase('onboarding')
-  }, [setLoggedIn])
+    void signOut()
+  }, [signOut])
 
   const top = stack[stack.length - 1]
   const baseTone: StatusTone =
@@ -113,19 +129,21 @@ function Prototype() {
     <NavContext.Provider value={{ tab, setTab, push, back, setStatusTone: setDetailTone, setHomeTone, reportScroll, barHidden, saved, toggleSaved, logout }}>
       <StatusBar tone={tone} />
       {phase === 'splash' && <Splash onDone={onSplashDone} />}
-      {phase === 'onboarding' && <Onboarding onStart={() => setPhase('phone')} onSignIn={() => setPhase('phone')} />}
-      {phase === 'phone' && (
-        <PhoneSignIn
+      {phase === 'onboarding' && <Onboarding onStart={() => openAuth('signup')} onSignIn={() => openAuth('signin')} />}
+      {phase === 'auth' && (
+        <EmailAuth
+          mode={authMode}
+          onModeChange={setAuthMode}
           onBack={() => setPhase('onboarding')}
-          onSubmit={(d) => {
-            if (!d) return enterApp() // Google sign-in skips SMS
-            setPhone(d)
+          onNeedCode={(email, notice) => {
+            setCodeEmail(email)
+            setCodeNotice(notice)
             setPhase('code')
           }}
         />
       )}
-      {phase === 'code' && <SmsCode phone={phone} onBack={() => setPhase('phone')} onDone={onCodeDone} />}
-      {phase === 'main' && (
+      {phase === 'code' && <EmailCode key={codeEmail} email={codeEmail} notice={codeNotice} onBack={() => setPhase('auth')} />}
+      {phase === 'main' && user && (
         <div className={cx('absolute inset-0 bg-bg text-ink transition-colors duration-300', !launching && 'animate-[fadeIn_.35s_ease-out]', dark && 'dark')}>
           <div key={tab} className="absolute inset-0 animate-[fadeIn_.4s_ease-out]">
             {tab === 'home' && <Home />}
@@ -166,12 +184,23 @@ function Prototype() {
   )
 }
 
+/** Trips and groups saved on this device are kept per signed-in user. */
+function UserTrips({ children }: { children: ReactNode }) {
+  const { user } = useAuth()
+  return (
+    <TripsProvider key={user?.id ?? 'guest'} userId={user?.id ?? null}>
+      {children}
+    </TripsProvider>
+  )
+}
+
 export default function App() {
   const scale = useFitScale()
   return (
     <ThemeProvider>
-    <TripsProvider>
+    <AuthProvider>
     <LangProvider>
+    <UserTrips>
       <div className="grid min-h-screen place-items-center overflow-hidden bg-[radial-gradient(ellipse_at_top,#EEF3EF,#D3DDD6)]">
         <div style={{ width: (W + BEZEL * 2) * scale, height: (H + BEZEL * 2) * scale }}>
           <div
@@ -185,8 +214,9 @@ export default function App() {
           </div>
         </div>
       </div>
+    </UserTrips>
     </LangProvider>
-    </TripsProvider>
+    </AuthProvider>
     </ThemeProvider>
   )
 }

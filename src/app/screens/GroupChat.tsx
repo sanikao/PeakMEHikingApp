@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUp, ChevronLeft, MapPin, Navigation, Pin, Plus } from 'lucide-react'
+import { ArrowUp, ChevronLeft, MapPin, Navigation, Pin } from 'lucide-react'
 import { PEOPLE, ME, getMountain } from '../data'
 import { useNav } from '../nav'
 import { useTrips } from '../trips'
+import { useAuth } from '../auth'
 import { Avatar, IconButton, cx } from '../ui'
 
 type Msg =
@@ -38,23 +39,20 @@ export default function GroupChat({ id }: { id: string }) {
   const g = getGroup(id)
   const m = getMountain(g.mountainId)
   const people = members(g)
-  const org = initialsOf(g.organizer)
-  const others = people.filter((p) => p !== org && p !== ME)
-  const [a, b] = [others[0] ?? org, others[1] ?? org]
+  const org = g.mine ? ME : initialsOf(g.organizer)
+  const { initials } = useAuth()
 
   const nextId = useRef(100)
   const scroller = useRef<HTMLDivElement>(null)
   const pinnedRef = useRef<HTMLDivElement>(null)
   const [input, setInput] = useState('')
+  // Group chat is not connected to the server yet: no invented messages, and nothing is sent to other members.
   const [msgs, setMsgs] = useState<Msg[]>(() => [
-    { id: 1, kind: 'day', text: 'Вчера' },
-    { id: 2, kind: 'text', from: org, time: '19:42', pinned: true, text: `Место встречи: ${g.meet}. Выезжаем ровно по времени, ждём не больше 10 минут.` },
-    { id: 3, kind: 'text', from: a, time: '19:50', text: 'Кто-то едет из Джала? Могу подхватить двоих по пути.' },
-    { id: 4, kind: 'text', from: org, time: '20:05', text: `Напоминаю: для маршрута на ${m.name} нужны треккинговые палки и налобный фонарь. Прогноз — ясно утром, ветер усилится после 14:00.` },
-    { id: 5, kind: 'day', text: 'Сегодня' },
-    { id: 6, kind: 'location', from: b, time: '08:14', place: 'Альплагерь Ала-Арча · 2150 м', note: 'Проверил тропу — сухо, мост через реку в порядке.' },
-    { id: 7, kind: 'text', from: a, time: '08:20', text: 'Отлично! Возьму термос с чаем на всех.' },
-    ...(people.includes(ME) && !g.mine ? [{ id: 8, kind: 'system' as const, text: 'Айбек Турдубаев присоединился к группе' }] : []),
+    {
+      id: 1,
+      kind: 'system',
+      text: `Общий чат группы «${m.name}» появится в следующем обновлении. Сейчас сообщения видны только вам на этом устройстве.`,
+    },
   ])
 
   useEffect(() => {
@@ -65,19 +63,12 @@ export default function GroupChat({ id }: { id: string }) {
     const d = new Date()
     return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
   }
-  const reply = () =>
-    setTimeout(() => {
-      setMsgs((s) => [...s, { id: nextId.current++, kind: 'text', from: org, time: now(), text: 'Отлично, ждём! Если есть вопросы по снаряжению — пишите сюда.' }])
-    }, 1400)
-
   const send = () => {
     const text = input.trim()
     if (!text) return
     setInput('')
     setMsgs((s) => [...s, { id: nextId.current++, kind: 'text', from: ME, time: now(), text }])
-    if (org !== ME) reply()
   }
-  const shareLocation = () => setMsgs((s) => [...s, { id: nextId.current++, kind: 'location', from: ME, time: now(), place: 'Бишкек, проспект Чуй' }])
 
   return (
     <div className="absolute inset-0 flex flex-col bg-bg">
@@ -88,7 +79,7 @@ export default function GroupChat({ id }: { id: string }) {
           <div className="min-w-0 flex-1">
             <div className="truncate text-[16px] font-semibold text-ink">{g.title}</div>
             <div className="text-[12px] text-ink-2">
-              {people.length} участников · 3 в сети
+              {people.length} участников
             </div>
           </div>
         </div>
@@ -123,7 +114,7 @@ export default function GroupChat({ id }: { id: string }) {
             const showHead = !mine && !(prev && 'from' in prev && prev.from === x.from)
             return (
               <div key={x.id} ref={x.kind === 'text' && x.pinned ? pinnedRef : undefined} className={cx('flex animate-[fadeIn_.3s_ease-out] gap-2', mine && 'justify-end pl-14')}>
-                {!mine && <div className="w-8 shrink-0">{showHead && <Avatar initials={x.from} size={32} />}</div>}
+                {!mine && <div className="w-8 shrink-0">{showHead && <Avatar initials={x.from === ME ? initials : x.from} size={32} />}</div>}
                 <div className={cx('min-w-0', !mine && 'pr-10')}>
                   {showHead && (
                     <div className="mb-1 px-1 text-[12px] font-medium text-ink-2">
@@ -173,7 +164,6 @@ export default function GroupChat({ id }: { id: string }) {
           send()
         }}
       >
-        <IconButton icon={Plus} label="Вложение" variant="plain" />
         <input
           value={input}
           onChange={(e) => setInput(e.target.value)}
@@ -181,13 +171,14 @@ export default function GroupChat({ id }: { id: string }) {
           className="h-11 min-w-0 flex-1 rounded-full bg-fill px-4 text-[15px] text-ink outline-none placeholder:text-ink-2"
           style={{ outline: 'none' }}
         />
-        {input.trim() ? (
-          <button type="submit" aria-label="Отправить" className="press grid size-11 shrink-0 place-items-center rounded-full bg-primary text-white">
-            <ArrowUp size={20} />
-          </button>
-        ) : (
-          <IconButton icon={MapPin} label="Поделиться геопозицией" variant="mist" onClick={shareLocation} />
-        )}
+        <button
+          type="submit"
+          aria-label="Отправить"
+          disabled={!input.trim()}
+          className="press grid size-11 shrink-0 place-items-center rounded-full bg-primary text-white disabled:bg-fill disabled:text-ink-2"
+        >
+          <ArrowUp size={20} />
+        </button>
       </form>
     </div>
   )

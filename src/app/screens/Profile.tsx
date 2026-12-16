@@ -1,6 +1,8 @@
-import { useState, type ReactNode } from 'react'
-import { CalendarDays, Check, ChevronRight, Lock, MapPin, Mountain as MountainIcon, Plus, Settings as SettingsIcon } from 'lucide-react'
-import { countdown, fmtDate, getMountain, mountains, photos } from '../data'
+import { useEffect, useState, type ReactNode } from 'react'
+import { CalendarDays, Check, ChevronRight, Lock, Mail, Mountain as MountainIcon, Plus, Settings as SettingsIcon } from 'lucide-react'
+import { countdown, fmtDate, getMountain, mountains, plural } from '../data'
+import { supabase } from '../../lib/supabase'
+import { useAuth, type ExperienceLevel } from '../auth'
 import { useLang } from '../i18n'
 import { useNav } from '../nav'
 import { useTrips } from '../trips'
@@ -8,15 +10,54 @@ import { TAB_SCREEN_PADDING } from '../components/TabBar'
 import { Avatar, Button, IconButton, Segmented, Stat, cx } from '../ui'
 
 const LEVELS = ['Новичок', 'Любитель', 'Опытный', 'Альпинист'] as const
-const LEVEL = 2 // Опытный
+const LEVEL_INDEX: Record<ExperienceLevel, number> = { beginner: 0, intermediate: 1, advanced: 2, expert: 3 }
 
-const CLIMBED = ['korea', 'uchitel', 'alakul', 'aksai']
-const PAST = [
-  { id: 'p1', mountainId: 'korea', date: '7–8 июня', km: 15.4, days: '2 дня', summit: true },
-  { id: 'p2', mountainId: 'uchitel', date: '17–18 мая', km: 14.2, days: '2 дня', summit: true },
-  { id: 'p3', mountainId: 'alakul', date: '2–4 мая', km: 38, days: '3 дня', summit: true },
-  { id: 'p4', mountainId: 'aksai', date: '20 апреля', km: 8.4, days: '6 ч', summit: false },
-]
+type PastHike = { id: string; mountainId: string; startDate: string; km: number | null; duration: string | null }
+type PastState = { status: 'loading' | 'ready' | 'error'; hikes: PastHike[] }
+
+/** Completed hikes of the signed-in user. RLS returns only the user's own plans. */
+function usePastHikes(userId: string | undefined) {
+  const [state, setState] = useState<PastState>({ status: 'loading', hikes: [] })
+  useEffect(() => {
+    if (!userId) return
+    let alive = true
+    setState({ status: 'loading', hikes: [] })
+    supabase
+      .from('hiking_plans')
+      .select('id, mountain_id, start_date, mountain_routes(distance_km, duration_label)')
+      .eq('user_id', userId)
+      .eq('status', 'completed')
+      .order('start_date', { ascending: false })
+      .then(({ data, error }) => {
+        if (!alive) return
+        if (error) {
+          console.error('[PeakME] past hikes load failed', error)
+          setState({ status: 'error', hikes: [] })
+          return
+        }
+        type Row = { id: string; mountain_id: string; start_date: string; mountain_routes: { distance_km: number | string; duration_label: string } | null }
+        const rows = (data ?? []) as unknown as Row[]
+        setState({
+          status: 'ready',
+          hikes: rows.map((r) => ({
+            id: r.id,
+            mountainId: r.mountain_id,
+            startDate: r.start_date,
+            km: r.mountain_routes ? Number(r.mountain_routes.distance_km) : null,
+            duration: r.mountain_routes?.duration_label ?? null,
+          })),
+        })
+      })
+    return () => {
+      alive = false
+    }
+  }, [userId])
+  return state
+}
+
+function EmptyRow({ text }: { text: string }) {
+  return <p className="px-4 py-5 text-center text-[14px] text-ink-2">{text}</p>
+}
 
 function HikeRow({ photo, title, meta, right, onClick, first }: { photo: string; title: string; meta: string; right?: ReactNode; onClick?: () => void; first?: boolean }) {
   return (
@@ -36,11 +77,18 @@ export default function Profile() {
   const { t } = useLang()
   const { push, reportScroll } = useNav()
   const { upcoming } = useTrips()
+  const { user, profile, displayName, initials } = useAuth()
   const [list, setList] = useState<'next' | 'past'>('next')
+  const past = usePastHikes(user?.id)
 
-  // Same fallback as Главная: the demo hike when nothing is saved yet
-  const next = upcoming.length
-    ? upcoming.map((tr) => {
+  const level = LEVEL_INDEX[profile?.experience_level ?? 'beginner']
+  const climbed = [...new Set(past.hikes.map((h) => h.mountainId))]
+  const totalKm = Math.round(past.hikes.reduce((sum, h) => sum + (h.km ?? 0), 0) * 10) / 10
+  const maxHeight = past.hikes.reduce((mx, h) => Math.max(mx, getMountain(h.mountainId).height), 0)
+  const loading = past.status === 'loading'
+  const statValue = (v: number) => (loading ? '–' : v)
+
+  const next = upcoming.map((tr) => {
         const m = getMountain(tr.mountainId)
         return {
           id: tr.id,
@@ -51,7 +99,6 @@ export default function Profile() {
           open: () => push(tr.groupId ? { name: 'group', id: tr.groupId } : { name: 'mountain', id: m.id }),
         }
       })
-    : [{ id: 'demo', photo: photos.alaarcha, title: 'Пик Учитель', meta: 'Сб, 21 июня · через хижину Рацека', when: 'через 3 дня', open: () => push({ name: 'mountain', id: 'uchitel' }) }]
 
   return (
     <div className="no-scrollbar absolute inset-0 overflow-y-auto bg-bg px-5 pt-[59px]" style={{ paddingBottom: TAB_SCREEN_PADDING - 60 }} onScroll={(e) => reportScroll(e.currentTarget.scrollTop)}>
@@ -62,14 +109,16 @@ export default function Profile() {
 
       {/* identity */}
       <div className="mt-6 flex items-center gap-4">
-        <Avatar initials="АТ" size={76} color="#2F6B4F" />
+        <Avatar initials={initials} size={76} color="#2F6B4F" />
         <div className="min-w-0">
-          <div className="text-[20px] leading-[26px] font-semibold tracking-[-0.01em] text-ink">Айбек Турдубаев</div>
-          <div className="mt-0.5 flex items-center gap-1 text-[14px] text-ink-2">
-            <MapPin size={14} /> Бишкек
-          </div>
+          <div className="truncate text-[20px] leading-[26px] font-semibold tracking-[-0.01em] text-ink">{displayName}</div>
+          {user?.email && (
+            <div className="mt-0.5 flex min-w-0 items-center gap-1 text-[14px] text-ink-2">
+              <Mail size={14} className="shrink-0" /> <span className="truncate">{user.email}</span>
+            </div>
+          )}
           <span className="mt-2 inline-flex h-7 items-center gap-1.5 rounded-full bg-mist px-3 text-[13px] font-semibold text-primary">
-            <MountainIcon size={14} /> {LEVELS[LEVEL]}
+            <MountainIcon size={14} /> {LEVELS[level]}
           </span>
         </div>
       </div>
@@ -79,33 +128,33 @@ export default function Profile() {
         <div className="grid grid-cols-4 gap-1">
           {LEVELS.map((l, i) => (
             <div key={l}>
-              <div className={cx('h-1 rounded-full', i <= LEVEL ? 'bg-primary' : 'bg-fill')} />
-              <div className={cx('mt-1.5 text-[11px]', i === LEVEL ? 'font-semibold text-ink' : 'text-ink-2')}>{l}</div>
+              <div className={cx('h-1 rounded-full', i <= level ? 'bg-primary' : 'bg-fill')} />
+              <div className={cx('mt-1.5 text-[11px]', i === level ? 'font-semibold text-ink' : 'text-ink-2')}>{l}</div>
             </div>
           ))}
         </div>
-        <p className="mt-2 text-[13px] text-ink-2">До уровня «Альпинист»: восхождение выше 5000 м</p>
       </div>
 
       {/* stats */}
       <div className="mt-6 grid grid-cols-4 border-y border-hair py-4">
-        <Stat value={12} label="походов" size={22} />
-        <Stat value={CLIMBED.length + 4} label="вершин" size={22} />
-        <Stat value={186} unit="км" label="пройдено" size={22} />
-        <Stat value={4740} unit="м" label="макс. высота" size={22} />
+        <Stat value={statValue(past.hikes.length)} label="походов" size={22} />
+        <Stat value={statValue(climbed.length)} label="вершин" size={22} />
+        <Stat value={statValue(totalKm)} unit="км" label="пройдено" size={22} />
+        <Stat value={statValue(maxHeight)} unit="м" label="макс. высота" size={22} />
       </div>
+      {past.status === 'error' && <p className="mt-2 text-[13px] text-sos">Не удалось загрузить статистику. Проверьте интернет.</p>}
 
       {/* summit badges */}
       <section className="pt-8">
         <div className="flex items-baseline justify-between">
           <h2 className="text-section text-ink">Мои вершины</h2>
           <span className="text-[14px] text-ink-2">
-            {CLIMBED.length} из {mountains.length}
+            {climbed.length} из {mountains.length}
           </span>
         </div>
         <div className="no-scrollbar -mx-5 mt-4 flex gap-4 overflow-x-auto px-5">
-          {[...mountains].sort((a, b) => Number(CLIMBED.includes(b.id)) - Number(CLIMBED.includes(a.id))).map((m) => {
-            const got = CLIMBED.includes(m.id)
+          {[...mountains].sort((a, b) => Number(climbed.includes(b.id)) - Number(climbed.includes(a.id))).map((m) => {
+            const got = climbed.includes(m.id)
             return (
               <button key={m.id} onClick={() => push({ name: 'mountain', id: m.id })} className="press flex w-[76px] shrink-0 flex-col items-center text-center">
                 <span className={cx('relative size-[72px] rounded-full p-[3px]', got ? 'bg-primary' : 'bg-hair')}>
@@ -131,44 +180,54 @@ export default function Profile() {
             onChange={setList}
             options={[
               { id: 'next', label: `Предстоящие · ${next.length}` },
-              { id: 'past', label: `Прошедшие · ${PAST.length}` },
+              { id: 'past', label: `Прошедшие · ${past.hikes.length}` },
             ]}
           />
         </div>
         <div key={list} className="mt-3 animate-[fadeIn_.25s_ease-out] overflow-hidden rounded-card border border-hair bg-surface">
-          {list === 'next'
-            ? next.map((h, i) => (
+          {list === 'next' ? (
+            next.length ? (
+              next.map((h, i) => (
                 <HikeRow key={h.id} first={i === 0} photo={h.photo} title={h.title} meta={h.meta} onClick={h.open} right={<span className="shrink-0 text-[12px] font-medium text-primary">{h.when}</span>} />
               ))
-            : PAST.map((h, i) => {
-                const m = getMountain(h.mountainId)
-                return (
-                  <HikeRow
-                    key={h.id}
-                    first={i === 0}
-                    photo={m.photo}
-                    title={m.name}
-                    meta={`${h.date} · ${h.km} км · ${h.days}`}
-                    onClick={() => push({ name: 'mountain', id: m.id })}
-                    right={
-                      h.summit ? (
-                        <span className="flex shrink-0 items-center gap-1 text-[12px] font-medium text-primary">
-                          <Check size={13} style={{ strokeWidth: 2.5 }} /> Вершина
-                        </span>
-                      ) : undefined
-                    }
-                  />
-                )
-              })}
+            ) : (
+              <EmptyRow text="Пока нет запланированных походов" />
+            )
+          ) : past.status === 'loading' ? (
+            <EmptyRow text="Загрузка…" />
+          ) : past.status === 'error' ? (
+            <EmptyRow text="Не удалось загрузить походы" />
+          ) : past.hikes.length ? (
+            past.hikes.map((h, i) => {
+              const m = getMountain(h.mountainId)
+              return (
+                <HikeRow
+                  key={h.id}
+                  first={i === 0}
+                  photo={m.photo}
+                  title={m.name}
+                  meta={[fmtDate(h.startDate), h.km != null ? `${h.km} км` : null, h.duration].filter(Boolean).join(' · ')}
+                  onClick={() => push({ name: 'mountain', id: m.id })}
+                  right={
+                    <span className="flex shrink-0 items-center gap-1 text-[12px] font-medium text-primary">
+                      <Check size={13} style={{ strokeWidth: 2.5 }} /> Пройден
+                    </span>
+                  }
+                />
+              )
+            })
+          ) : (
+            <EmptyRow text="Прошедших походов пока нет" />
+          )}
         </div>
         {list === 'next' && (
           <Button size="md" variant="secondary" full icon={Plus} className="mt-3" onClick={() => push({ name: 'plan' })}>
             Запланировать поход
           </Button>
         )}
-        {list === 'past' && (
+        {list === 'past' && past.hikes.length > 0 && (
           <p className="mt-3 flex items-center gap-1.5 px-1 text-[13px] text-ink-2">
-            <CalendarDays size={14} /> Сезон 2025 · 4 похода, 76 км
+            <CalendarDays size={14} /> Всего · {past.hikes.length} {plural(past.hikes.length, 'поход', 'похода', 'походов')}, {totalKm} км
           </p>
         )}
       </section>

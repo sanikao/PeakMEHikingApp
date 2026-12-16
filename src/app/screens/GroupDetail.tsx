@@ -3,6 +3,7 @@ import { Check, ChevronLeft, MapPin, MessageCircle, Share2, ShieldCheck, Star } 
 import { PEOPLE, ME, buildPlan, getMountain } from '../data'
 import { useNav } from '../nav'
 import { useTrips } from '../trips'
+import { useAuth } from '../auth'
 import { Avatar, Button, DifficultyBadge, IconButton, RiskBadge, Stat, cx } from '../ui'
 
 const HERO = 300
@@ -10,6 +11,7 @@ const HERO = 300
 export default function GroupDetail({ id }: { id: string }) {
   const { back, push, setStatusTone } = useNav()
   const { getGroup, isJoined, join, seatsLeft, members } = useTrips()
+  const { displayName, initials } = useAuth()
   const g = getGroup(id)
   const m = getMountain(g.mountainId)
   const joined = isJoined(g.id)
@@ -127,12 +129,12 @@ export default function GroupDetail({ id }: { id: string }) {
           <div className="mt-3 overflow-hidden rounded-card border border-hair bg-surface">
             {people.map((p, i) => (
               <div key={p} className={cx('flex items-center gap-3 px-4 py-3', i > 0 && 'border-t border-hair', p === ME && justJoined && 'animate-[fadeIn_.5s_ease-out]')}>
-                <Avatar initials={p} size={36} />
+                <Avatar initials={p === ME ? initials : p} size={36} />
                 <span className="flex-1 text-[15px] text-ink">
-                  {PEOPLE[p] ?? p}
+                  {p === ME ? displayName : (PEOPLE[p] ?? p)}
                   {p === ME && <span className="text-ink-2"> · вы</span>}
                 </span>
-                {(PEOPLE[p] ?? '') === g.organizer && <span className="text-[12px] font-medium text-ink-2">организатор</span>}
+                {(p === ME ? g.mine : (PEOPLE[p] ?? '') === g.organizer) && <span className="text-[12px] font-medium text-ink-2">организатор</span>}
               </div>
             ))}
             {Array.from({ length: Math.min(left, 2) }).map((_, i) => (

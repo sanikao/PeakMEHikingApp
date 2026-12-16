@@ -36,11 +36,17 @@ type Ctx = {
 const TripsContext = createContext<Ctx | null>(null)
 const uid = () => Math.random().toString(36).slice(2, 9)
 
-export function TripsProvider({ children }: { children: ReactNode }) {
-  const [trips, setTrips] = usePersisted<Trip[]>('peakme.trips', [])
-  const [created, setCreated] = usePersisted<Group[]>('peakme.groups', [])
-  const [joined, setJoined] = usePersisted<string[]>('peakme.joined', [])
-  const [awaitingReturn, setAwaitingReturn] = useState(true)
+/**
+ * Trips and groups the user creates or joins. Stored on this device per user until the
+ * trips/groups stage moves them to Supabase; mount with `key={userId}` so data never mixes.
+ */
+export function TripsProvider({ userId, children }: { userId: string | null; children: ReactNode }) {
+  const ns = userId ?? 'guest'
+  const [trips, setTrips] = usePersisted<Trip[]>(`peakme.trips.${ns}`, [])
+  const [created, setCreated] = usePersisted<Group[]>(`peakme.groups.${ns}`, [])
+  const [joined, setJoined] = usePersisted<string[]>(`peakme.joined.${ns}`, [])
+  // No real return check-in exists yet, so nothing is awaiting confirmation
+  const [awaitingReturn, setAwaitingReturn] = useState(false)
   const confirmReturn = useCallback(() => setAwaitingReturn(false), [])
 
   const allGroups = [...created, ...baseGroups]

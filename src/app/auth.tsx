@@ -1,0 +1,193 @@
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
+import type { AuthError, User } from '@supabase/supabase-js'
+import { supabase } from '../lib/supabase'
+import type { TKey } from './i18n'
+
+export type ExperienceLevel = 'beginner' | 'intermediate' | 'advanced' | 'expert'
+
+export type Profile = {
+  id: string
+  full_name: string
+  experience_level: ExperienceLevel
+  avatar_url: string | null
+}
+
+/** Result of an auth action: either success or an i18n key with a user-facing message. */
+export type AuthResult = { ok: true } | { ok: false; error: TKey }
+
+type Ctx = {
+  /** False until the saved session has been checked on startup. */
+  ready: boolean
+  user: User | null
+  profile: Profile | null
+  /** Full name from the profile, or the email name while the profile loads. */
+  displayName: string
+  firstName: string
+  initials: string
+  /** Signs up and sends the confirmation code. `needsCode: false` means the project auto-confirms. */
+  signUp: (name: string, email: string, password: string) => Promise<(AuthResult & { needsCode?: boolean })>
+  /** `unconfirmed: true` means the account exists but the email is not confirmed yet. */
+  signIn: (email: string, password: string) => Promise<AuthResult & { unconfirmed?: boolean }>
+  verifyCode: (email: string, code: string) => Promise<AuthResult>
+  resendCode: (email: string) => Promise<AuthResult>
+  signOut: () => Promise<void>
+  refreshProfile: () => Promise<void>
+}
+
+const AuthContext = createContext<Ctx | null>(null)
+
+/** Maps Supabase Auth errors to i18n keys (see the `err.*` keys in i18n.tsx). */
+export function authErrorKey(e: AuthError | Error | null | undefined): TKey {
+  if (!e) return 'err.unknown'
+  const code = 'code' in e ? (e as AuthError).code : undefined
+  const status = 'status' in e ? (e as AuthError).status : undefined
+  const msg = (e.message || '').toLowerCase()
+  switch (code) {
+    case 'invalid_credentials':
+      return 'err.credentials'
+    case 'email_not_confirmed':
+      return 'err.notConfirmed'
+    case 'user_already_exists':
+    case 'email_exists':
+      return 'err.exists'
+    case 'weak_password':
+      return 'err.weakPassword'
+    case 'otp_expired':
+      return 'err.code'
+    case 'over_email_send_rate_limit':
+    case 'over_request_rate_limit':
+      return 'err.rateLimit'
+    case 'email_address_invalid':
+    case 'validation_failed':
+      return 'err.email'
+    case 'signup_disabled':
+    case 'email_provider_disabled':
+      return 'err.signupDisabled'
+  }
+  if (status === 429) return 'err.rateLimit'
+  if (status === 0 || msg.includes('failed to fetch') || msg.includes('network')) return 'err.network'
+  if (msg.includes('invalid login credentials')) return 'err.credentials'
+  if (msg.includes('email not confirmed')) return 'err.notConfirmed'
+  if (msg.includes('expired') || (msg.includes('invalid') && msg.includes('token'))) return 'err.code'
+  return 'err.unknown'
+}
+
+export function initialsOf(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+  return parts
+    .slice(0, 2)
+    .map((p) => p[0]!.toUpperCase())
+    .join('')
+}
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [ready, setReady] = useState(false)
+  const [user, setUser] = useState<User | null>(null)
+  const [profile, setProfile] = useState<Profile | null>(null)
+
+  useEffect(() => {
+    // Leftovers from the prototype's fake user (not tied to any account)
+    try {
+      for (const k of ['peakme.loggedIn', 'peakme.trips', 'peakme.groups', 'peakme.joined']) localStorage.removeItem(k)
+    } catch {
+      /* storage unavailable */
+    }
+    let alive = true
+    supabase.auth.getSession().then(({ data }) => {
+      if (!alive) return
+      setUser(data.session?.user ?? null)
+      setReady(true)
+    })
+    // Keep the callback synchronous: awaiting Supabase calls inside it can deadlock the client.
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null)
+      setReady(true)
+    })
+    return () => {
+      alive = false
+      sub.subscription.unsubscribe()
+    }
+  }, [])
+
+  const userId = user?.id
+  const loadProfile = useCallback(async () => {
+    if (!userId) {
+      setProfile(null)
+      return
+    }
+    const { data, error } = await supabase.from('profiles').select('id, full_name, experience_level, avatar_url').eq('id', userId).maybeSingle()
+    if (error) {
+      console.error('[PeakME] profile load failed', error)
+      return
+    }
+    setProfile((data as Profile | null) ?? null)
+  }, [userId])
+
+  useEffect(() => {
+    setProfile(null)
+    void loadProfile()
+  }, [loadProfile])
+
+  const signUp: Ctx['signUp'] = async (name, email, password) => {
+    const { data, error } = await supabase.auth.signUp({
+      email: email.trim(),
+      password,
+      options: { data: { full_name: name.trim() } },
+    })
+    if (error) return { ok: false, error: authErrorKey(error) }
+    // With email confirmation on, an existing confirmed account comes back as a user without identities
+    // (Supabase hides whether the email is registered) and no email is sent.
+    if (data.user && data.user.identities && data.user.identities.length === 0) return { ok: false, error: 'err.exists' }
+    return { ok: true, needsCode: !data.session }
+  }
+
+  const signIn: Ctx['signIn'] = async (email, password) => {
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+    if (!error) return { ok: true }
+    const key = authErrorKey(error)
+    return { ok: false, error: key, unconfirmed: key === 'err.notConfirmed' }
+  }
+
+  const verifyCode: Ctx['verifyCode'] = async (email, code) => {
+    const token = code.trim()
+    let { error } = await supabase.auth.verifyOtp({ email: email.trim(), token, type: 'email' })
+    // Older projects issue signup confirmation codes under the 'signup' type
+    if (error) {
+      const retry = await supabase.auth.verifyOtp({ email: email.trim(), token, type: 'signup' })
+      if (!retry.error) error = null
+    }
+    return error ? { ok: false, error: authErrorKey(error) } : { ok: true }
+  }
+
+  const resendCode: Ctx['resendCode'] = async (email) => {
+    const { error } = await supabase.auth.resend({ type: 'signup', email: email.trim() })
+    return error ? { ok: false, error: authErrorKey(error) } : { ok: true }
+  }
+
+  const signOut = async () => {
+    const { error } = await supabase.auth.signOut()
+    // If the server can't be reached, still end the session on this device
+    if (error) await supabase.auth.signOut({ scope: 'local' })
+    setUser(null)
+    setProfile(null)
+  }
+
+  const fallbackName = (user?.user_metadata?.full_name as string | undefined) || user?.email?.split('@')[0] || ''
+  const displayName = profile?.full_name?.trim() || fallbackName
+  const firstName = displayName.split(/\s+/)[0] ?? ''
+  const initials = initialsOf(displayName) || '?'
+
+  return (
+    <AuthContext.Provider
+      value={{ ready, user, profile, displayName, firstName, initials, signUp, signIn, verifyCode, resendCode, signOut, refreshProfile: loadProfile }}
+    >
+      {children}
+    </AuthContext.Provider>
+  )
+}
+
+export function useAuth() {
+  const c = useContext(AuthContext)
+  if (!c) throw new Error('useAuth outside AuthProvider')
+  return c
+}

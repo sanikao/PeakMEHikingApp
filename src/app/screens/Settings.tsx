@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { Bell, Check, ChevronLeft, ChevronRight, Download, Globe, Info, Lock, MessageCircle, Moon, PhoneCall, Ruler, Users, CloudSun, CalendarClock, type LucideIcon } from 'lucide-react'
 import { LANGS, useLang } from '../i18n'
 import { useNav } from '../nav'
+import { useAuth } from '../auth'
 import { useTheme, type ThemePref, type Units } from '../theme'
 import { BottomSheet, Button, IconButton, Segmented, Toggle, cx } from '../ui'
 
@@ -54,6 +55,7 @@ function Row({
 export default function Settings() {
   const { t, lang, setLang } = useLang()
   const { back, push, logout } = useNav()
+  const { user, displayName } = useAuth()
   const { pref, setPref, units, setUnits } = useTheme()
   const [langOpen, setLangOpen] = useState(false)
   const [logoutOpen, setLogoutOpen] = useState(false)
@@ -124,8 +126,8 @@ export default function Settings() {
         </Group>
 
         <Group>
-          <Row first icon={Download} label="Офлайн-карты" value="2 карты" onClick={() => push({ name: 'placeholder', title: 'Офлайн-карты', icon: 'download' })} />
-          <Row icon={PhoneCall} label="Экстренные контакты" value="2" onClick={() => push({ name: 'placeholder', title: 'Экстренные контакты', icon: 'shield' })} />
+          <Row first icon={Download} label="Офлайн-карты" onClick={() => push({ name: 'placeholder', title: 'Офлайн-карты', icon: 'download' })} />
+          <Row icon={PhoneCall} label="Экстренные контакты" onClick={() => push({ name: 'placeholder', title: 'Экстренные контакты', icon: 'shield' })} />
           <Row icon={Lock} label="Конфиденциальность" onClick={() => push({ name: 'placeholder', title: 'Конфиденциальность', icon: 'shield' })} />
           <Row icon={Info} label="О приложении" value="Версия 1.0" onClick={() => push({ name: 'placeholder', title: 'О приложении', icon: 'bell' })} />
         </Group>
@@ -134,7 +136,10 @@ export default function Settings() {
           <button onClick={() => setLogoutOpen(true)} className="h-[52px] w-full rounded-card border border-hair bg-surface text-[16px] font-medium text-sos active:bg-fill">
             Выйти
           </button>
-          <p className="mt-3 text-center text-[12px] text-ink-2">Айбек Турдубаев · +996 700 123 456</p>
+          <p className="mt-3 truncate text-center text-[12px] text-ink-2">
+            {displayName}
+            {user?.email ? ` · ${user.email}` : ''}
+          </p>
         </section>
       </div>
 
@@ -171,7 +176,7 @@ export default function Settings() {
           </div>
         }
       >
-        <p className="text-[15px] leading-[22px] text-ink-2">Сохранённые вершины и офлайн-карты останутся на устройстве. Чтобы вернуться, войдите по номеру телефона.</p>
+        <p className="text-[15px] leading-[22px] text-ink-2">Ваши данные сохранены в аккаунте. Чтобы вернуться, войдите по email и паролю.</p>
       </BottomSheet>
     </div>
   )
