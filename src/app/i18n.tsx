@@ -103,9 +103,9 @@ const dict = {
   'ea.signupTitle': ['Регистрация', 'Create account', 'Катталуу'],
   'ea.signinSub': ['Войдите по email и паролю.', 'Sign in with your email and password.', 'Email жана сырсөз менен кириңиз.'],
   'ea.signupSub': [
-    'Мы отправим код подтверждения на ваш email.',
-    'We’ll send a confirmation code to your email.',
-    'Email’иңизге ырастоо кодун жөнөтөбүз.',
+    'Мы отправим ссылку для подтверждения на ваш email.',
+    'We’ll send a confirmation link to your email.',
+    'Email’иңизге ырастоо шилтемесин жөнөтөбүз.',
   ],
   'ea.name': ['Имя и фамилия', 'Full name', 'Аты-жөнү'],
   'ea.namePh': ['Айгуль Садыкова', 'Aigul Sadykova', 'Айгүл Садыкова'],
@@ -128,9 +128,9 @@ const dict = {
   'ea.resendNow': ['Отправить код повторно', 'Resend code', 'Кодду кайра жөнөтүү'],
   'ea.resent': ['Код отправлен повторно', 'Code sent again', 'Код кайра жөнөтүлдү'],
   'ea.notConfirmedSent': [
-    'Email ещё не подтверждён. Мы отправили новый код.',
-    'Your email isn’t confirmed yet. We sent a new code.',
-    'Email ырастала элек. Жаңы код жөнөттүк.',
+    'Email ещё не подтверждён. Мы отправили новое письмо со ссылкой.',
+    'Your email isn’t confirmed yet. We sent a new email with a link.',
+    'Email ырастала элек. Шилтемеси бар жаңы кат жөнөттүк.',
   ],
   // validation and auth errors
   'v.name': ['Введите имя', 'Enter your name', 'Атыңызды жазыңыз'],
