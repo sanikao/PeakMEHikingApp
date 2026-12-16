@@ -1,0 +1,58 @@
+# Builds the dev branch and publishes it to GitHub Pages:
+#   https://<owner>.github.io/<repo>/
+# Email confirmation and password reset links lead here, so they work on any phone or computer.
+# Only public values end up in the site (Supabase URL and publishable key); no secrets are used.
+name: Deploy dev to GitHub Pages
+
+on:
+  push:
+    branches: [dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true # mountain photos are stored in Git LFS
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      # The lockfile may lag behind package.json; resolve new dependencies during the build
+      - run: pnpm install --no-frozen-lockfile
+
+      # Served from /<repo>/ instead of the domain root; local runs and Figma Make keep base "/"
+      - run: pnpm exec vite build --base "/${{ github.event.repository.name }}/"
+        env:
+          VITE_SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

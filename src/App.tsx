@@ -20,14 +20,17 @@ import { HomeIndicator, StatusBar, cx } from './app/ui'
 import Splash from './app/screens/Splash'
 import Onboarding from './app/screens/Onboarding'
 import EmailAuth, { type AuthMode } from './app/screens/EmailAuth'
-import EmailCode from './app/screens/EmailCode'
+import CheckEmail from './app/screens/CheckEmail'
+import ForgotPassword from './app/screens/ForgotPassword'
+import NewPassword from './app/screens/NewPassword'
+import EmailLink, { takeAuthLinkFromUrl } from './app/screens/EmailLink'
 import Home from './app/screens/Home'
 import Catalog from './app/screens/Catalog'
 import MountainDetail from './app/screens/MountainDetail'
 import { PlaceholderScreen } from './app/screens/Placeholder'
 import TabBar from './app/components/TabBar'
 
-type Phase = 'splash' | 'onboarding' | 'auth' | 'code' | 'main'
+type Phase = 'splash' | 'onboarding' | 'auth' | 'check' | 'forgot' | 'link' | 'newpw' | 'main'
 
 const W = 390
 const H = 844
@@ -76,14 +79,18 @@ function useFitScale() {
 }
 
 function Prototype({ framed }: { framed: boolean }) {
-  const { ready, user, signOut } = useAuth()
+  const { ready, user, signOut, recovery } = useAuth()
+  // Opened from an email link: confirm it first (read once, then removed from the address bar)
+  const [authLink] = useState(takeAuthLinkFromUrl)
+  const linkIsRecovery = !!authLink && 'type' in authLink && authLink.type === 'recovery'
   // Returning users (saved Supabase session) get the animated launch instead of splash + onboarding
-  const [phase, setPhase] = useState<Phase>(() => (hasStoredSession() ? 'main' : 'splash'))
-  const [launching, setLaunching] = useState(() => hasStoredSession())
+  const [phase, setPhase] = useState<Phase>(() => (authLink ? 'link' : hasStoredSession() ? 'main' : 'splash'))
+  const [launching, setLaunching] = useState(() => !authLink && hasStoredSession())
   const { dark } = useTheme()
   const [authMode, setAuthMode] = useState<AuthMode>('signup')
-  const [codeEmail, setCodeEmail] = useState('')
-  const [codeNotice, setCodeNotice] = useState<TKey | undefined>()
+  // Sign-up details for the "check your email" screen; kept in memory only, never stored
+  const [pending, setPending] = useState<{ email: string; password: string; notice?: TKey } | null>(null)
+  const [forgotEmail, setForgotEmail] = useState('')
   const [tab, setTabState] = useState<Tab>('home')
   const [stack, setStack] = useState<Route[]>([])
   const [detailTone, setDetailTone] = useState<StatusTone>('light')
@@ -125,7 +132,18 @@ function Prototype({ framed }: { framed: boolean }) {
   // The Supabase session decides what is shown: signing in opens the app, signing out returns to onboarding.
   useEffect(() => {
     if (!ready) return
+    // A password recovery link signs the user in only to set a new password
+    if (recovery) {
+      if (user && phase !== 'newpw') setPhase('newpw')
+      return
+    }
+    if (phase === 'link' && linkIsRecovery) return
+    if (!user && phase === 'newpw') {
+      setPhase('onboarding')
+      return
+    }
     if (user && phase !== 'main') {
+      setPending(null)
       setStack([])
       setTabState('home')
       setSaved(new Set())
@@ -137,7 +155,7 @@ function Prototype({ framed }: { framed: boolean }) {
       setLaunching(false)
       setPhase('onboarding')
     }
-  }, [ready, user, phase])
+  }, [ready, user, phase, recovery, linkIsRecovery])
   const logout = useCallback(() => {
     void signOut()
   }, [signOut])
@@ -167,14 +185,54 @@ function Prototype({ framed }: { framed: boolean }) {
           mode={authMode}
           onModeChange={setAuthMode}
           onBack={() => setPhase('onboarding')}
-          onNeedCode={(email, notice) => {
-            setCodeEmail(email)
-            setCodeNotice(notice)
-            setPhase('code')
+          onNeedConfirm={(email, password, notice) => {
+            setPending({ email, password, notice })
+            setPhase('check')
+          }}
+          onForgot={(email) => {
+            setForgotEmail(email)
+            setPhase('forgot')
           }}
         />
       )}
-      {phase === 'code' && <EmailCode key={codeEmail} email={codeEmail} notice={codeNotice} onBack={() => setPhase('auth')} />}
+      {phase === 'check' && pending && (
+        <CheckEmail
+          key={pending.email}
+          email={pending.email}
+          password={pending.password}
+          notice={pending.notice}
+          onBack={() => {
+            setPending(null)
+            setPhase('auth')
+          }}
+        />
+      )}
+      {phase === 'forgot' && (
+        <ForgotPassword
+          initialEmail={forgotEmail}
+          onBack={() => {
+            setAuthMode('signin')
+            setPhase('auth')
+          }}
+        />
+      )}
+      {phase === 'link' && authLink && (
+        <EmailLink
+          link={authLink}
+          onSignIn={() => {
+            setAuthMode('signin')
+            setPhase('auth')
+          }}
+        />
+      )}
+      {phase === 'newpw' && (
+        <NewPassword
+          onBack={() => {
+            // Leaving without a new password ends the recovery session (signOut also clears recovery)
+            void signOut()
+          }}
+        />
+      )}
       {phase === 'main' && user && (
         <div className={cx('absolute inset-0 bg-bg text-ink transition-colors duration-300', !launching && 'animate-[fadeIn_.35s_ease-out]', dark && 'dark')}>
           <div key={tab} className="absolute inset-0 animate-[fadeIn_.4s_ease-out]">

@@ -158,6 +158,51 @@ const dict = {
   'err.signupDisabled': ['Регистрация сейчас отключена', 'Sign-up is currently disabled', 'Катталуу азыр өчүрүлгөн'],
   'err.network': ['Нет связи с сервером. Проверьте интернет.', 'Can’t reach the server. Check your connection.', 'Сервер менен байланыш жок. Интернетти текшериңиз.'],
   'err.unknown': ['Что-то пошло не так. Попробуйте ещё раз.', 'Something went wrong. Please try again.', 'Бир нерсе туура эмес кетти. Кайра аракет кылыңыз.'],
+  'err.samePassword': ['Новый пароль совпадает со старым', 'The new password matches the old one', 'Жаңы сырсөз эскиси менен бирдей'],
+  'err.link': [
+    'Ссылка устарела или уже использована. Войдите или запросите новое письмо.',
+    'The link has expired or was already used. Sign in or request a new email.',
+    'Шилтеменин мөөнөтү өттү же колдонулган. Кириңиз же жаңы кат сураңыз.',
+  ],
+  // check your email
+  'ce.title': ['Проверьте почту', 'Check your email', 'Почтаңызды текшериңиз'],
+  'ce.sub': ['Мы отправили ссылку для подтверждения на', 'We sent a confirmation link to', 'Ырастоо шилтемеси жөнөтүлдү:'],
+  'ce.steps': [
+    'Откройте письмо от PeakME и нажмите «Подтвердить email». Ссылку можно открыть на телефоне или компьютере — эта страница откроет приложение сама.',
+    'Open the email from PeakME and tap “Confirm email”. You can open the link on your phone or computer — this page will open the app by itself.',
+    'PeakME катын ачып, «Email’ди ырастоо» баскычын басыңыз. Шилтемени телефондон же компьютерден ачсаңыз болот — бул барак тиркемени өзү ачат.',
+  ],
+  'ce.waiting': ['Ждём подтверждения…', 'Waiting for confirmation…', 'Ырастоону күтүүдө…'],
+  'ce.check': ['Я подтвердил — войти', 'I’ve confirmed — sign in', 'Ырастадым — кирүү'],
+  'ce.notYet': ['Email ещё не подтверждён. Нажмите ссылку в письме.', 'Email not confirmed yet. Tap the link in the email.', 'Email ырастала элек. Каттагы шилтемени басыңыз.'],
+  'ce.resendIn': ['Отправить письмо ещё раз через', 'Resend email in', 'Катты кайра жөнөтүү'],
+  'ce.resend': ['Отправить письмо ещё раз', 'Resend email', 'Катты кайра жөнөтүү'],
+  'ce.resent': ['Письмо отправлено ещё раз', 'Email sent again', 'Кат кайра жөнөтүлдү'],
+  'ce.spam': ['Нет письма? Проверьте папку «Спам».', 'No email? Check your spam folder.', 'Кат жокпу? «Спам» папкасын текшериңиз.'],
+  'ce.changeEmail': ['Изменить email', 'Change email', 'Email’ди өзгөртүү'],
+  // forgot / new password
+  'ea.forgot': ['Забыли пароль?', 'Forgot password?', 'Сырсөздү унуттуңузбу?'],
+  'fp.title': ['Восстановление пароля', 'Reset password', 'Сырсөздү калыбына келтирүү'],
+  'fp.sub': [
+    'Укажите email аккаунта — мы пришлём ссылку для смены пароля.',
+    'Enter your account email and we’ll send a link to set a new password.',
+    'Аккаунттун email’ин жазыңыз — сырсөздү өзгөртүү шилтемесин жөнөтөбүз.',
+  ],
+  'fp.submit': ['Отправить ссылку', 'Send link', 'Шилтеме жөнөтүү'],
+  'fp.sent': [
+    'Если аккаунт с этим email существует, мы отправили на него ссылку. Откройте письмо и нажмите «Задать новый пароль».',
+    'If an account with this email exists, we sent it a link. Open the email and tap “Set a new password”.',
+    'Бул email менен аккаунт болсо, ага шилтеме жөнөттүк. Катты ачып, «Жаңы сырсөз коюу» баскычын басыңыз.',
+  ],
+  'fp.back': ['Вернуться ко входу', 'Back to sign in', 'Кирүүгө кайтуу'],
+  'np.title': ['Новый пароль', 'New password', 'Жаңы сырсөз'],
+  'np.sub': ['Придумайте новый пароль для PeakME.', 'Choose a new password for PeakME.', 'PeakME үчүн жаңы сырсөз ойлоп табыңыз.'],
+  'np.repeat': ['Повторите пароль', 'Repeat password', 'Сырсөздү кайталаңыз'],
+  'np.mismatch': ['Пароли не совпадают', 'Passwords don’t match', 'Сырсөздөр дал келбейт'],
+  'np.submit': ['Сохранить пароль', 'Save password', 'Сырсөздү сактоо'],
+  // email link landing
+  'lk.checking': ['Проверяем ссылку…', 'Checking the link…', 'Шилтеме текшерилүүдө…'],
+  'lk.toSignIn': ['Перейти ко входу', 'Go to sign in', 'Кирүүгө өтүү'],
 } satisfies Record<string, [string, string, string]>
 
 export type TKey = keyof typeof dict

@@ -8,10 +8,10 @@ import { GoogleG } from './PhoneSignIn'
 
 export type AuthMode = 'signin' | 'signup'
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
-const MIN_PASSWORD = 8
+export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
+export const MIN_PASSWORD = 8
 
-function Field({ id, label, error, first, children }: { id: string; label: string; error?: string; first?: boolean; children: ReactNode }) {
+export function Field({ id, label, error, first, children }: { id: string; label: string; error?: string; first?: boolean; children: ReactNode }) {
   return (
     <div>
       <label className={cx('block text-[13px] font-semibold text-ink-2', first ? 'mt-6' : 'mt-4')} htmlFor={id}>
@@ -30,7 +30,7 @@ function Field({ id, label, error, first, children }: { id: string; label: strin
   )
 }
 
-const inputCls =
+export const inputCls =
   'h-full min-w-0 flex-1 bg-transparent px-5 text-[17px] font-semibold text-ink outline-none placeholder:font-medium placeholder:text-ink-2/60'
 
 /** Email + password sign-in and sign-up on the existing photo + glass-card auth layout. */
@@ -38,13 +38,18 @@ export default function EmailAuth({
   mode,
   onModeChange,
   onBack,
-  onNeedCode,
+  onNeedConfirm,
+  onForgot,
 }: {
   mode: AuthMode
   onModeChange: (m: AuthMode) => void
   onBack: () => void
-  /** Account needs email confirmation; `notice` is shown on the code screen. */
-  onNeedCode: (email: string, notice?: TKey) => void
+  /**
+   * Account needs email confirmation. The password is passed (kept in memory only) so the
+   * "check your email" screen can sign in automatically once the link has been opened anywhere.
+   */
+  onNeedConfirm: (email: string, password: string, notice?: TKey) => void
+  onForgot: (email: string) => void
 }) {
   const { t } = useLang()
   const { signIn, signUp, resendCode } = useAuth()
@@ -79,14 +84,15 @@ export default function EmailAuth({
       if (signup) {
         const r = await signUp(name, email, password)
         if (!r.ok) setError(r.error)
-        else if (r.needsCode) onNeedCode(email.trim())
+        else if (r.needsCode) onNeedConfirm(email.trim(), password)
         // otherwise the project auto-confirms and the session change opens the app
       } else {
         const r = await signIn(email, password)
         if (r.ok) return // the session change opens the app
         if (r.unconfirmed) {
           const sent = await resendCode(email)
-          if (sent.ok) onNeedCode(email.trim(), 'ea.notConfirmedSent')
+          // A resend within a minute is refused by Supabase; the earlier email is still valid then
+          if (sent.ok || sent.error === 'err.rateLimit') onNeedConfirm(email.trim(), password, sent.ok ? 'ea.notConfirmedSent' : 'err.notConfirmed')
           else setError(sent.error)
         } else setError(r.error)
       }
@@ -160,6 +166,11 @@ export default function EmailAuth({
             {show ? <EyeOff size={20} /> : <Eye size={20} />}
           </button>
         </Field>
+        {!signup && (
+          <button type="button" onClick={() => onForgot(email.trim())} className="mt-1 h-9 pl-5 text-[13px] font-semibold text-primary">
+            {t('ea.forgot')}
+          </button>
+        )}
 
         {error && (
           <p role="alert" className="mt-4 rounded-[16px] bg-sos/10 px-4 py-3 text-[14px] leading-[20px] font-medium text-sos">

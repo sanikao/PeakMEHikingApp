@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
-import type { AuthError, User } from '@supabase/supabase-js'
-import { supabase } from '../lib/supabase'
+import type { AuthError, EmailOtpType, User } from '@supabase/supabase-js'
+import { SITE_URL, supabase } from '../lib/supabase'
 import type { TKey } from './i18n'
 
 export type ExperienceLevel = 'beginner' | 'intermediate' | 'advanced' | 'expert'
@@ -29,7 +29,16 @@ type Ctx = {
   /** `unconfirmed: true` means the account exists but the email is not confirmed yet. */
   signIn: (email: string, password: string) => Promise<AuthResult & { unconfirmed?: boolean }>
   verifyCode: (email: string, code: string) => Promise<AuthResult>
+  /** Resends the sign-up confirmation email (link to the published app). */
   resendCode: (email: string) => Promise<AuthResult>
+  /** Confirms an email link (`?token_hash=…&type=…`): sign-up confirmation or password recovery. */
+  confirmFromLink: (tokenHash: string, type: EmailOtpType) => Promise<AuthResult>
+  /** Sends a password reset link. Supabase does not reveal whether the email is registered. */
+  requestPasswordReset: (email: string) => Promise<AuthResult>
+  updatePassword: (password: string) => Promise<AuthResult>
+  /** True after opening a password recovery link, until a new password is saved. */
+  recovery: boolean
+  endRecovery: () => void
   signOut: () => Promise<void>
   refreshProfile: () => Promise<void>
 }
@@ -52,6 +61,8 @@ export function authErrorKey(e: AuthError | Error | null | undefined): TKey {
       return 'err.exists'
     case 'weak_password':
       return 'err.weakPassword'
+    case 'same_password':
+      return 'err.samePassword'
     case 'otp_expired':
       return 'err.code'
     case 'over_email_send_rate_limit':
@@ -84,6 +95,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false)
   const [user, setUser] = useState<User | null>(null)
   const [profile, setProfile] = useState<Profile | null>(null)
+  const [recovery, setRecovery] = useState(false)
 
   useEffect(() => {
     // Leftovers from the prototype's fake user (not tied to any account)
@@ -99,7 +111,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setReady(true)
     })
     // Keep the callback synchronous: awaiting Supabase calls inside it can deadlock the client.
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY') setRecovery(true)
       setUser(session?.user ?? null)
       setReady(true)
     })
@@ -132,7 +145,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data, error } = await supabase.auth.signUp({
       email: email.trim(),
       password,
-      options: { data: { full_name: name.trim() } },
+      options: { data: { full_name: name.trim() }, emailRedirectTo: SITE_URL },
     })
     if (error) return { ok: false, error: authErrorKey(error) }
     // With email confirmation on, an existing confirmed account comes back as a user without identities
@@ -160,9 +173,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   const resendCode: Ctx['resendCode'] = async (email) => {
-    const { error } = await supabase.auth.resend({ type: 'signup', email: email.trim() })
+    const { error } = await supabase.auth.resend({ type: 'signup', email: email.trim(), options: { emailRedirectTo: SITE_URL } })
     return error ? { ok: false, error: authErrorKey(error) } : { ok: true }
   }
+
+  const confirmFromLink: Ctx['confirmFromLink'] = async (tokenHash, type) => {
+    const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type })
+    if (error) return { ok: false, error: authErrorKey(error) }
+    if (type === 'recovery') setRecovery(true)
+    return { ok: true }
+  }
+
+  const requestPasswordReset: Ctx['requestPasswordReset'] = async (email) => {
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: SITE_URL })
+    return error ? { ok: false, error: authErrorKey(error) } : { ok: true }
+  }
+
+  const updatePassword: Ctx['updatePassword'] = async (password) => {
+    const { error } = await supabase.auth.updateUser({ password })
+    if (error) return { ok: false, error: authErrorKey(error) }
+    setRecovery(false)
+    return { ok: true }
+  }
+  const endRecovery = useCallback(() => setRecovery(false), [])
 
   const signOut = async () => {
     const { error } = await supabase.auth.signOut()
@@ -170,6 +203,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (error) await supabase.auth.signOut({ scope: 'local' })
     setUser(null)
     setProfile(null)
+    setRecovery(false)
   }
 
   const fallbackName = (user?.user_metadata?.full_name as string | undefined) || user?.email?.split('@')[0] || ''
@@ -179,7 +213,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ ready, user, profile, displayName, firstName, initials, signUp, signIn, verifyCode, resendCode, signOut, refreshProfile: loadProfile }}
+      value={{
+        ready,
+        user,
+        profile,
+        displayName,
+        firstName,
+        initials,
+        signUp,
+        signIn,
+        verifyCode,
+        resendCode,
+        confirmFromLink,
+        requestPasswordReset,
+        updatePassword,
+        recovery,
+        endRecovery,
+        signOut,
+        refreshProfile: loadProfile,
+      }}
     >
       {children}
     </AuthContext.Provider>

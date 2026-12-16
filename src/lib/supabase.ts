@@ -9,6 +9,12 @@ import { createClient } from '@supabase/supabase-js'
 const url = import.meta.env.VITE_SUPABASE_URL || 'https://gixcrxnncwkdeqgznefr.supabase.co'
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_yxybQQBf2hg4ZaKb_M-Ipg_ImdpN09z'
 
+/**
+ * Public address of the published app (GitHub Pages). Links in auth emails lead here, so they
+ * open on any phone or computer; localhost would only exist on the developer's machine.
+ */
+export const SITE_URL = (import.meta.env.VITE_SITE_URL || 'https://sanikao.github.io/PeakMEHikingApp/').replace(/\/?$/, '/')
+
 /** localStorage key where supabase-js keeps the session. */
 export const AUTH_STORAGE_KEY = 'peakme.auth'
 
@@ -16,7 +22,9 @@ export const supabase = createClient(url, key, {
   auth: {
     persistSession: true,
     autoRefreshToken: true,
-    detectSessionInUrl: false,
+    // Keeps older-style email links (tokens in the URL fragment) working. The flow type is left at
+    // the library default; current email templates link to the app with a token_hash instead.
+    detectSessionInUrl: true,
     storageKey: AUTH_STORAGE_KEY,
   },
 })
