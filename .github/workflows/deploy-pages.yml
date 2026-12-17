@@ -35,8 +35,7 @@ jobs:
           node-version: 22
           cache: pnpm
 
-      # The lockfile may lag behind package.json; resolve new dependencies during the build
-      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm install --frozen-lockfile
 
       # Served from /<repo>/ instead of the domain root; local runs and Figma Make keep base "/"
       - run: pnpm exec vite build --base "/${{ github.event.repository.name }}/"
