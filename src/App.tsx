@@ -13,6 +13,7 @@ import Groups from './app/screens/Groups'
 import GroupDetail from './app/screens/GroupDetail'
 import GroupChat from './app/screens/GroupChat'
 import { TripsProvider } from './app/trips'
+import { useSavedMountains } from './app/saved'
 import Profile, { EditProfile, PeopleSearch, UserProfile } from './app/screens/Profile'
 import GroupEdit from './app/screens/GroupEdit'
 import Sos from './app/screens/Sos'
@@ -98,7 +99,7 @@ function Prototype({ framed }: { framed: boolean }) {
   const [homeTone, setHomeTone] = useState<StatusTone>('dark')
   const [barHidden, setBarHidden] = useState(false)
   const lastY = useRef(0)
-  const [saved, setSaved] = useState<Set<string>>(() => new Set())
+  const { saved, toggleSaved } = useSavedMountains(user?.id)
 
   const push = useCallback((r: Route) => setStack((s) => [...s, r]), [])
   const back = useCallback(() => setStack((s) => s.slice(0, -1)), [])
@@ -115,15 +116,6 @@ function Prototype({ framed }: { framed: boolean }) {
     setBarHidden(dy > 0 && y > 80)
     lastY.current = y
   }, [])
-  const toggleSaved = useCallback(
-    (id: string) =>
-      setSaved((s) => {
-        const n = new Set(s)
-        n.has(id) ? n.delete(id) : n.add(id)
-        return n
-      }),
-    [],
-  )
   const onSplashDone = useCallback(() => setPhase('onboarding'), [])
   const onLaunchDone = useCallback(() => setLaunching(false), [])
   const openAuth = (m: AuthMode) => {
@@ -147,12 +139,10 @@ function Prototype({ framed }: { framed: boolean }) {
       setPending(null)
       setStack([])
       setTabState('home')
-      setSaved(new Set())
       setPhase('main')
     } else if (!user && phase === 'main') {
       setStack([])
       setTabState('home')
-      setSaved(new Set())
       setLaunching(false)
       setPhase('onboarding')
     }

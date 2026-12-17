@@ -310,7 +310,7 @@ export const PEOPLE: Record<string, string> = {
 /** Marks the signed-in user in member lists; render their name and initials from useAuth(). */
 export const ME = '@me'
 
-/* ---------- Prototype calendar: "today" is Wed, 18 June 2025 ---------- */
+/* ---------- Calendar: "today" is the real date on this device ---------- */
 
 /** Today's date on this device (local midnight). */
 export const TODAY = (() => {
