@@ -115,7 +115,8 @@ async function askGemini(key: string, system: string, messages: ChatMsg[]) {
     } catch (e) {
       last = e instanceof Error ? e.message : String(e)
       console.error('[ai-assistant]', last)
-      if (!/gemini (503|429|404|500)|timeout|aborted/i.test(last)) break
+      // overloaded, missing, slow or empty (e.g. thinking used up the token budget): try the next model
+      if (!/gemini (503|429|404|500)|gemini empty|timeout|aborted/i.test(last)) break
     }
   }
   throw new Error(last || 'gemini failed')
@@ -129,13 +130,20 @@ async function askGeminiModel(model: string, key: string, system: string, messag
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: system }] },
       contents: messages.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
-      generationConfig: { maxOutputTokens: 1200, temperature: 0.4 },
+      // Flash models think before answering and the thinking counts against maxOutputTokens:
+      // leave room for it, the prompt keeps the visible answer short
+      generationConfig: { maxOutputTokens: 6000, temperature: 0.4 },
     }),
   })
   if (!r.ok) throw new Error(`gemini ${r.status} (${model}): ${(await r.text()).slice(0, 200)}`)
   const data = await r.json()
-  const text = (data.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? '').join('').trim()
-  if (!text) throw new Error('gemini empty answer')
+  const cand = data.candidates?.[0]
+  const text = (cand?.content?.parts ?? [])
+    .filter((p: { thought?: boolean }) => !p.thought)
+    .map((p: { text?: string }) => p.text ?? '')
+    .join('')
+    .trim()
+  if (!text) throw new Error(`gemini empty answer (${model}, ${cand?.finishReason ?? data.promptFeedback?.blockReason ?? 'no candidates'})`)
   return text
 }
 
