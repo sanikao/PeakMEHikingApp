@@ -30,11 +30,17 @@ export type NewTrip = {
 export type NewGroup = {
   mountainId: string
   title: string
+  description?: string
   dateISO: string
   meetingPoint: string
   meetingTime: string
   seatsTotal: number
+  /** Price per participant in som; 0 = free. */
+  price: number
 }
+
+/** Fields the organizer can change. */
+export type GroupEdit = Omit<NewGroup, 'mountainId'>
 
 export type ActionResult = { ok: true; id?: string } | { ok: false; error: string }
 export type LoadStatus = 'loading' | 'ready' | 'error'
@@ -55,6 +61,10 @@ type Ctx = {
   isJoined: (id: string) => boolean
   join: (id: string) => Promise<ActionResult>
   leave: (id: string) => Promise<ActionResult>
+  /** Organizer only. */
+  updateGroup: (id: string, g: GroupEdit) => Promise<ActionResult>
+  /** Organizer only: cancels members' trips and removes the group with its chat. */
+  deleteGroup: (id: string) => Promise<ActionResult>
   seatsLeft: (g: Group) => number
   members: (g: Group) => string[]
   /** Earliest trip whose return day has come and that isn't marked as finished. */
@@ -80,6 +90,10 @@ function message(e: { message?: string; code?: string } | null | undefined): str
   if (/group_full/.test(m)) return 'В группе больше нет свободных мест.'
   if (/group_started/.test(m)) return 'Этот поход уже начался.'
   if (/organizer_cannot_leave/.test(m)) return 'Организатор не может выйти из своей группы.'
+  if (/not_organizer/.test(m)) return 'Изменять поход может только организатор.'
+  if (/seats_below_members/.test(m)) return 'Мест не может быть меньше, чем уже записалось участников.'
+  if (/group_not_found/.test(m)) return 'Поход не найден — возможно, его уже удалили.'
+  if (e?.code === 'PGRST202') return 'Эта функция станет доступна после обновления базы данных.'
   if (/date_in_past/.test(m)) return 'Дата похода уже прошла. Выберите другую.'
   if (/profile_name_required/.test(m)) return 'Укажите имя в профиле, чтобы создать группу.'
   if (/not_authenticated|JWT/i.test(m)) return 'Сессия истекла. Войдите заново.'
@@ -92,6 +106,7 @@ type GroupRow = {
   id: string
   mountain_id: string
   title: string
+  description: string | null
   start_date: string
   end_date: string | null
   meeting_point: string
@@ -150,6 +165,9 @@ function toGroup(r: GroupRow, rows: MemberRow[], userId: string | null): Group {
     people,
     photo: (r.photo_key && photos[r.photo_key as keyof typeof photos]) || m.photo,
     meet: `${r.meeting_point}, ${r.meeting_time.slice(0, 5)}`,
+    meetPlace: r.meeting_point,
+    meetTime: r.meeting_time.slice(0, 5),
+    description: r.description ?? undefined,
     mine: r.is_organizer,
     joined: r.is_member,
   }
@@ -269,6 +287,8 @@ export function TripsProvider({ userId, children }: { userId: string | null; chi
       p_meeting_point: g.meetingPoint,
       p_meeting_time: g.meetingTime,
       p_seats_total: g.seatsTotal,
+      p_price_som: Math.max(0, Math.round(g.price || 0)),
+      p_description: g.description?.trim() || null,
     })
     if (error) {
       console.error('[PeakME] group create failed', error)
@@ -312,6 +332,35 @@ export function TripsProvider({ userId, children }: { userId: string | null; chi
     return { ok: true }
   }
 
+  const updateGroup: Ctx['updateGroup'] = async (id, g) => {
+    const { error } = await supabase.rpc('update_group', {
+      p_group_id: id,
+      p_title: g.title,
+      p_description: g.description?.trim() || null,
+      p_start_date: g.dateISO,
+      p_meeting_point: g.meetingPoint,
+      p_meeting_time: g.meetingTime,
+      p_seats_total: g.seatsTotal,
+      p_price_som: Math.max(0, Math.round(g.price || 0)),
+    })
+    if (error) {
+      console.error('[PeakME] group update failed', error)
+      return { ok: false, error: message(error) }
+    }
+    await reload()
+    return { ok: true }
+  }
+
+  const deleteGroup: Ctx['deleteGroup'] = async (id) => {
+    const { error } = await supabase.rpc('delete_group', { p_group_id: id })
+    if (error) {
+      console.error('[PeakME] group delete failed', error)
+      return { ok: false, error: message(error) }
+    }
+    await reload()
+    return { ok: true }
+  }
+
   const confirmReturn: Ctx['confirmReturn'] = async (tripId) => {
     const { error } = await supabase.from('hiking_plans').update({ status: 'completed' }).eq('id', tripId)
     if (error) {
@@ -327,7 +376,7 @@ export function TripsProvider({ userId, children }: { userId: string | null; chi
 
   return (
     <TripsContext.Provider
-      value={{ status, reload, trips, upcoming, addTrip, allGroups, getGroup, createGroup, isJoined, join, leave, seatsLeft, members, returnTrip, confirmReturn }}
+      value={{ status, reload, trips, upcoming, addTrip, allGroups, getGroup, createGroup, isJoined, join, leave, updateGroup, deleteGroup, seatsLeft, members, returnTrip, confirmReturn }}
     >
       {children}
     </TripsContext.Provider>

@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, ChevronLeft, MapPin, MessageCircle, Share2, ShieldCheck } from 'lucide-react'
+import { Check, ChevronLeft, MapPin, MessageCircle, Pencil, Share2, ShieldCheck, Trash2 } from 'lucide-react'
 import { buildPlan, getMountain, type Group } from '../data'
 import { useNav } from '../nav'
 import { useTrips } from '../trips'
 import { useAuth } from '../auth'
-import { Avatar, Button, DifficultyBadge, IconButton, RiskBadge, Stat, cx } from '../ui'
+import { Avatar, BottomSheet, Button, DifficultyBadge, IconButton, RiskBadge, Stat, cx } from '../ui'
 
 const HERO = 300
 
@@ -30,8 +30,8 @@ export default function GroupDetail({ id }: { id: string }) {
 }
 
 function GroupView({ g }: { g: Group }) {
-  const { back, push, setStatusTone } = useNav()
-  const { isJoined, join, leave, seatsLeft } = useTrips()
+  const { back, push, setStatusTone, setTab } = useNav()
+  const { isJoined, join, leave, deleteGroup, seatsLeft } = useTrips()
   const { displayName, initials } = useAuth()
   const m = getMountain(g.mountainId)
   const joined = isJoined(g.id)
@@ -43,6 +43,8 @@ function GroupView({ g }: { g: Group }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [confirmLeave, setConfirmLeave] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
   const img = useRef<HTMLImageElement>(null)
 
   useEffect(() => setStatusTone(compact ? 'dark' : 'light'), [compact, setStatusTone])
@@ -54,6 +56,15 @@ function GroupView({ g }: { g: Group }) {
     setBusy(false)
     if (r.ok) setJustJoined(true)
     else setError(r.error)
+  }
+  const onDelete = async () => {
+    setBusy(true)
+    setDeleteError('')
+    const r = await deleteGroup(g.id)
+    setBusy(false)
+    if (!r.ok) return setDeleteError(r.error)
+    setConfirmDelete(false)
+    setTab('groups')
   }
   const onLeave = async () => {
     setBusy(true)
@@ -93,9 +104,16 @@ function GroupView({ g }: { g: Group }) {
 
         <div className="mx-5 mt-5 grid grid-cols-3 border-y border-hair py-4">
           <Stat value={left} unit={`из ${g.seatsTotal}`} label="Свободно мест" size={20} />
-          <Stat value={g.price ? g.price.toLocaleString('ru-RU') : '0'} unit="сом" label={g.price ? 'Транспорт и гид' : 'Складчина'} size={20} />
+          <Stat value={g.price ? g.price.toLocaleString('ru-RU') : '0'} unit="сом" label={g.price ? 'За участника' : 'Бесплатно'} size={20} />
           <Stat value={m.duration.split(' ')[0]} unit={m.duration.split(' ').slice(1).join(' ')} label="Длительность" size={20} />
         </div>
+
+        {g.description && (
+          <section className="px-5 pt-7">
+            <h2 className="text-section text-ink">О походе</h2>
+            <p className="mt-2 text-[15px] leading-[22px] break-words whitespace-pre-wrap text-ink">{g.description}</p>
+          </section>
+        )}
 
         {/* meeting point */}
         <section className="px-5 pt-7">
@@ -184,6 +202,13 @@ function GroupView({ g }: { g: Group }) {
               </div>
             ))}
           </div>
+          {g.mine && (
+            <div className="mt-4 text-center">
+              <button onClick={() => setConfirmDelete(true)} className="inline-flex items-center gap-1.5 text-[14px] font-medium text-sos">
+                <Trash2 size={15} /> Удалить поход
+              </button>
+            </div>
+          )}
           {joined && !g.mine && (
             <div className="mt-4 text-center">
               {confirmLeave ? (
@@ -219,9 +244,15 @@ function GroupView({ g }: { g: Group }) {
         <div className="flex gap-3">
         {joined ? (
           <>
-            <div className="flex h-[52px] flex-1 items-center justify-center gap-1.5 rounded-full bg-mist text-[15px] font-semibold text-primary">
-              <Check size={18} style={{ strokeWidth: 2.5 }} /> Вы в группе
-            </div>
+            {g.mine ? (
+              <Button size="md" variant="secondary" icon={Pencil} className="flex-1" onClick={() => push({ name: 'editGroup', id: g.id })}>
+                Редактировать
+              </Button>
+            ) : (
+              <div className="flex h-[52px] flex-1 items-center justify-center gap-1.5 rounded-full bg-mist text-[15px] font-semibold text-primary">
+                <Check size={18} style={{ strokeWidth: 2.5 }} /> Вы в группе
+              </div>
+            )}
             <Button size="md" icon={MessageCircle} className="flex-[1.3]" onClick={() => push({ name: 'chat', id: g.id })}>
               Открыть чат
             </Button>
@@ -233,6 +264,22 @@ function GroupView({ g }: { g: Group }) {
         )}
         </div>
       </div>
+      <BottomSheet open={confirmDelete} title="Удалить поход?" onClose={() => !busy && setConfirmDelete(false)}>
+        <div className="pb-4">
+          <p className="text-[15px] leading-[22px] text-ink-2">
+            «{g.title}» исчезнет из списка, участникам отменится поход, а переписка в чате удалится. Это нельзя отменить.
+          </p>
+          {deleteError && <p className="pt-3 text-[13px] text-sos">{deleteError}</p>}
+          <div className="mt-5 flex gap-3">
+            <Button size="md" variant="secondary" className="flex-1" disabled={busy} onClick={() => setConfirmDelete(false)}>
+              Отмена
+            </Button>
+            <Button size="md" className="flex-1 bg-sos!" disabled={busy} onClick={() => void onDelete()}>
+              {busy ? 'Удаляем…' : 'Удалить'}
+            </Button>
+          </div>
+        </div>
+      </BottomSheet>
     </div>
   )
 }

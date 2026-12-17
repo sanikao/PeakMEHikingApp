@@ -101,7 +101,7 @@ export function GroupCard({ g }: { g: Group }) {
       <div className="mt-4 flex items-center justify-between">
         <div>
           <div className="text-[16px] font-semibold text-ink">{g.price ? `${g.price.toLocaleString('ru-RU')} сом` : 'Бесплатно'}</div>
-          <div className="text-[12px] text-ink-2">{g.price ? 'транспорт и гид включены' : 'складчина на бензин'}</div>
+          <div className="text-[12px] text-ink-2">{g.price ? 'за участника' : 'участие без оплаты'}</div>
         </div>
         <Button size="sm" variant="secondary" onClick={open}>
           {t('btn.join')}

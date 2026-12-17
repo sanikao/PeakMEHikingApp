@@ -14,6 +14,7 @@ import GroupDetail from './app/screens/GroupDetail'
 import GroupChat from './app/screens/GroupChat'
 import { TripsProvider } from './app/trips'
 import Profile, { EditProfile, PeopleSearch, UserProfile } from './app/screens/Profile'
+import GroupEdit from './app/screens/GroupEdit'
 import Sos from './app/screens/Sos'
 import { NavContext, type Route, type StatusTone, type Tab } from './app/nav'
 import { HomeIndicator, StatusBar, cx } from './app/ui'
@@ -261,6 +262,8 @@ function Prototype({ framed }: { framed: boolean }) {
                 <GroupChat id={r.id} />
               ) : r.name === 'ai' ? (
                 <Assistant mountainId={r.mountainId} day={r.day} intent={r.intent} />
+              ) : r.name === 'editGroup' ? (
+                <GroupEdit id={r.id} />
               ) : r.name === 'editProfile' ? (
                 <EditProfile />
               ) : r.name === 'people' ? (

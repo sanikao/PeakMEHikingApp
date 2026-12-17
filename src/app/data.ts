@@ -274,6 +274,11 @@ export type Group = {
   meet: string
   /** True for groups the user created in the app. */
   mine?: boolean
+  /** Organizer's description of the hike. */
+  description?: string
+  /** Meeting place and time separately (groups loaded from Supabase). */
+  meetPlace?: string
+  meetTime?: string
   /** True when the signed-in user is a member (groups loaded from Supabase). */
   joined?: boolean
   /** Participants with names (groups loaded from Supabase); organizer first. */

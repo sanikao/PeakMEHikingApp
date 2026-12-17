@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Check, ChevronLeft, ChevronRight, Clock, MapPin, Minus, Phone, Plus, ShieldCheck, UserRound, Users } from 'lucide-react'
+import { Banknote, Check, ChevronLeft, ChevronRight, Clock, MapPin, Minus, Phone, Plus, ShieldCheck, UserRound, Users } from 'lucide-react'
 import { TODAY, addDays, getMountain, mountains, toISO, weatherFor, weekday } from '../data'
 import { useNav } from '../nav'
 import { useTrips } from '../trips'
@@ -30,6 +30,7 @@ export default function PlanTrip({ mountainId = 'uchitel', group = false }: { mo
   const [mode, setMode] = useState<'personal' | 'group'>(group ? 'group' : 'personal')
   const [size, setSize] = useState(8)
   const [meet, setMeet] = useState('Бишкек, Филармония, 06:00')
+  const [price, setPrice] = useState('')
   const [contactName, setContactName] = useState('')
   const [contactPhone, setContactPhone] = useState('')
   const [returnTime, setReturnTime] = useState('18:00')
@@ -59,6 +60,7 @@ export default function PlanTrip({ mountainId = 'uchitel', group = false }: { mo
           meetingPoint: tm[1].trim().slice(0, 120),
           meetingTime: `${tm[2].padStart(2, '0')}:${tm[3]}`,
           seatsTotal: size,
+          price: Number(price) || 0,
         },
         { routeName, contactName, contactPhone, returnTime },
       )
@@ -137,7 +139,7 @@ export default function PlanTrip({ mountainId = 'uchitel', group = false }: { mo
           </div>
         </Field>
 
-        <Field title="Формат">
+        <Field title="Формат" hint={isGroup ? 'Другие смогут найти поход во вкладке «Группы», присоединиться и общаться в общем чате.' : 'Личный поход видите только вы. Чтобы был чат с участниками, выберите «Групповой».'}>
           <Segmented
             value={mode}
             onChange={setMode}
@@ -163,6 +165,19 @@ export default function PlanTrip({ mountainId = 'uchitel', group = false }: { mo
               <label className="flex items-center gap-3.5 border-t border-hair px-4">
                 <MapPin size={20} className="shrink-0 text-ink-2" />
                 <input value={meet} onChange={(e) => setMeet(e.target.value)} placeholder="Место и время встречи" aria-label="Место встречи" className={inputCls} style={{ outline: 'none' }} />
+              </label>
+              <label className="flex items-center gap-3.5 border-t border-hair px-4">
+                <Banknote size={20} className="shrink-0 text-ink-2" />
+                <input
+                  value={price}
+                  onChange={(e) => setPrice(e.target.value.replace(/\D/g, '').slice(0, 7))}
+                  inputMode="numeric"
+                  placeholder="Цена за участника, 0 — бесплатно"
+                  aria-label="Цена за участника"
+                  className={inputCls}
+                  style={{ outline: 'none' }}
+                />
+                <span className="shrink-0 text-[15px] text-ink-2">сом</span>
               </label>
             </div>
           </Field>
