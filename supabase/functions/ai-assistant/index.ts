@@ -23,6 +23,24 @@ const COORDS: Record<string, [number, number]> = {
   pobeda: [42.04, 80.13],
 }
 
+// Word stems that point at a mountain in a question (any case ending, Russian or Latin spelling)
+const MENTIONS: Record<string, string[]> = {
+  aksai: ['ак-сай', 'ак сай', 'аксай', 'ak-sai', 'ak sai', 'aksai', 'ak-say'],
+  uchitel: ['учител', 'uchitel'],
+  korea: ['корея', 'корею', 'кореи', 'корее', 'корей', 'korea'],
+  alakul: ['ала-кул', 'ала кул', 'алакул', 'ala-kul', 'ala kul', 'alakul'],
+  lenin: ['ленин', 'lenin'],
+  khan: ['хан-тенгри', 'хан тенгри', 'хантенгри', 'khan'],
+  pobeda: ['побед', 'pobed', 'pobeda', 'jengish', 'жеңиш'],
+}
+// A stem counts only at the start of a word, so "коре" in "скорее" is not a mountain
+const mentioned = (text: string) => {
+  const s = ' ' + text.toLowerCase().replace(/ё/g, 'е')
+  return Object.keys(MENTIONS).filter((id) => MENTIONS[id].some((w) => new RegExp(`[^a-zа-яңөү]${w.replace(/[-\s]/g, '[-\\s]?')}`).test(s)))
+}
+
+const LANG_NAMES: Record<string, string> = { ru: 'русском', en: 'английском', ky: 'кыргызском' }
+
 const WEATHER_CODES: Record<number, string> = {
   0: 'ясно', 1: 'преимущественно ясно', 2: 'переменная облачность', 3: 'пасмурно', 45: 'туман', 48: 'изморозь, туман',
   51: 'морось', 53: 'морось', 55: 'сильная морось', 61: 'небольшой дождь', 63: 'дождь', 65: 'сильный дождь',
@@ -152,7 +170,7 @@ Deno.serve(async (req) => {
   const user = auth?.user
   if (!user) return json({ error: 'not_authenticated' }, 401)
 
-  let body: { messages?: ChatMsg[]; mountainId?: string; date?: string }
+  let body: { messages?: ChatMsg[]; mountainId?: string; date?: string; lang?: string }
   try {
     body = await req.json()
   } catch {
@@ -170,54 +188,84 @@ Deno.serve(async (req) => {
   const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
   const limit = Number(Deno.env.get('AI_DAILY_LIMIT') || 30)
   const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString()
-  // Context: mountain, routes, user's level and plan, live forecast (queries run together)
-  const mountainId = typeof body.mountainId === 'string' ? body.mountainId : 'uchitel'
-  const [{ count }, { data: m }, { data: routes }, { data: profile }, { data: plans }] = await Promise.all([
+  // Mountains to describe in detail: the screen's mountain plus any named in the latest questions
+  const openedId = typeof body.mountainId === 'string' && body.mountainId in MENTIONS ? body.mountainId : null
+  const recentQuestions = messages.filter((x) => x.role === 'user').slice(-2).map((x) => x.content).join(' ')
+  const focusIds = [...new Set([...mentioned(recentQuestions), ...(openedId ? [openedId] : [])])].slice(0, 3)
+
+  // Context: catalog, focus mountains with routes, user's level and plans, live forecast (queries run together)
+  const [{ count }, { data: catalog }, { data: routes }, { data: profile }, { data: plans }] = await Promise.all([
     admin.from('ai_usage').select('id', { count: 'exact', head: true }).eq('user_id', user.id).gte('created_at', since),
-    userDb.from('mountains').select('*').eq('id', mountainId).maybeSingle(),
-    userDb.from('mountain_routes').select('name, distance_km, duration_label, elevation_gain_m, difficulty').eq('mountain_id', mountainId).order('sort_order'),
+    userDb.from('mountains').select('*').order('height_m'),
+    focusIds.length
+      ? userDb.from('mountain_routes').select('mountain_id, name, distance_km, duration_label, elevation_gain_m, difficulty').in('mountain_id', focusIds).order('sort_order')
+      : Promise.resolve({ data: [] as { mountain_id: string; name: string; distance_km: number; duration_label: string; elevation_gain_m: number; difficulty: string }[] }),
     userDb.from('profiles').select('full_name, experience_level').eq('id', user.id).maybeSingle(),
     userDb.from('hiking_plans').select('mountain_id, start_date, expected_return_at').eq('user_id', user.id).in('status', ['planned', 'active']).order('start_date').limit(3),
   ])
   if ((count ?? 0) >= limit) return json({ error: 'limit_reached', limit }, 429)
 
-  let context = 'Данных о горе нет.'
-  if (m) {
-    const coords = COORDS[m.id]
-    const baseElev = Number(String(m.base_camp ?? '').match(/(\d{3,4})\s*м/)?.[1]) || Math.max(1500, m.height_m - 2000)
-    const [base, summit] = coords ? await Promise.all([forecast(coords[0], coords[1], baseElev), forecast(coords[0], coords[1], m.height_m)]) : [null, null]
-    context = [
-      `Гора: ${m.name}, ${m.height_m} м, ${m.region} обл., ${m.area}. Сложность: ${DIFF[m.difficulty] ?? m.difficulty}. Уровень риска по каталогу: ${RISK[m.risk_level] ?? m.risk_level}.`,
-      `Длительность: ${m.duration_label}. Набор высоты: ${m.elevation_gain_m} м. Базовый лагерь: ${m.base_camp}. Связь: ${m.signal_info}. Пропуск в погранзону: ${m.permit_required ? 'нужен' : 'не нужен'}.`,
-      m.safety_warning ? `Предупреждение: ${m.safety_warning}` : '',
-      m.description ? `Описание: ${m.description}` : '',
-      routes?.length
-        ? `Маршруты: ${routes.map((r) => `${r.name} — ${r.distance_km} км, ${r.duration_label}, набор ${r.elevation_gain_m} м, ${DIFF[r.difficulty] ?? r.difficulty}`).join('; ')}.`
-        : '',
-      coords ? weatherText(`Прогноз Open-Meteo у базового лагеря (~${baseElev} м)`, base) : 'Прогноз для этой горы недоступен.',
-      coords ? weatherText(`Прогноз Open-Meteo на высоте вершины (~${m.height_m} м)`, summit) : '',
-    ]
-      .filter(Boolean)
-      .join('\n')
-  }
+  const mountains = catalog ?? []
+  const nameOf = (id: string) => mountains.find((x) => x.id === id)?.name ?? id
+  const catalogText = mountains.length
+    ? mountains
+        .map((x) => `• ${x.name} (${x.height_m} м, ${x.region} обл., ${x.area}): сложность ${DIFF[x.difficulty] ?? x.difficulty}, риск ${RISK[x.risk_level] ?? x.risk_level}, ${x.duration_label}${x.permit_required ? ', нужен пропуск в погранзону' : ''}`)
+        .join('\n')
+    : 'Каталог недоступен.'
+
+  const details = await Promise.all(
+    focusIds.map(async (id) => {
+      const m = mountains.find((x) => x.id === id)
+      if (!m) return ''
+      const coords = COORDS[m.id]
+      const baseElev = Number(String(m.base_camp ?? '').match(/(\d{3,4})\s*м/)?.[1]) || Math.max(1500, m.height_m - 2000)
+      const [base, summit] = coords ? await Promise.all([forecast(coords[0], coords[1], baseElev), forecast(coords[0], coords[1], m.height_m)]) : [null, null]
+      const own = (routes ?? []).filter((r) => r.mountain_id === id)
+      return [
+        `== ${m.name}${id === openedId ? ' (пользователь открыл эту гору в приложении)' : ''} ==`,
+        `${m.height_m} м, ${m.region} обл., ${m.area}. Сложность: ${DIFF[m.difficulty] ?? m.difficulty}. Уровень риска по каталогу: ${RISK[m.risk_level] ?? m.risk_level}.`,
+        `Длительность: ${m.duration_label}. Набор высоты: ${m.elevation_gain_m} м. Базовый лагерь: ${m.base_camp}. Связь: ${m.signal_info}. Пропуск в погранзону: ${m.permit_required ? 'нужен' : 'не нужен'}.`,
+        m.safety_warning ? `Предупреждение: ${m.safety_warning}` : '',
+        m.description ? `Описание: ${m.description}` : '',
+        own.length
+          ? `Маршруты: ${own.map((r) => `${r.name} — ${r.distance_km} км, ${r.duration_label}, набор ${r.elevation_gain_m} м, ${DIFF[r.difficulty] ?? r.difficulty}`).join('; ')}.`
+          : '',
+        coords ? weatherText(`Прогноз Open-Meteo у базового лагеря (~${baseElev} м)`, base) : 'Прогноз для этой горы недоступен.',
+        coords ? weatherText(`Прогноз Open-Meteo на высоте вершины (~${m.height_m} м)`, summit) : '',
+      ]
+        .filter(Boolean)
+        .join('\n')
+    }),
+  )
+  const context = details.filter(Boolean).join('\n\n') ||
+    'Конкретная гора не выбрана. Если для ответа нужен прогноз, попроси назвать гору из каталога: тогда в следующем ответе будут её данные и прогноз.'
   const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Bishkek' })
   const userInfo = [
     profile?.full_name ? `Имя пользователя: ${profile.full_name}.` : '',
     `Уровень опыта: ${LEVELS[profile?.experience_level ?? 'beginner'] ?? 'новичок'}.`,
-    plans?.length ? `Запланированные походы: ${plans.map((p) => `${p.mountain_id} ${p.start_date}`).join(', ')}.` : 'Запланированных походов нет.',
+    plans?.length ? `Запланированные походы: ${plans.map((p) => `${nameOf(p.mountain_id)} ${p.start_date}`).join(', ')}.` : 'Запланированных походов нет.',
     typeof body.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(body.date) ? `Пользователь смотрит дату: ${body.date}.` : '',
   ]
     .filter(Boolean)
     .join(' ')
 
+  const lang = LANG_NAMES[body.lang ?? ''] ?? 'русском'
   const system = `Ты — ИИ-помощник приложения PeakME для походов и восхождений в горах Кыргызстана. Сегодня ${today} (Бишкек).
-Отвечай по-русски, коротко и по делу (обычно до 8–10 предложений), простым языком, можно короткие списки. Не используй markdown-заголовки.
-Опирайся на данные ниже. Прогноз — модельный от Open-Meteo: говори, что это прогноз и он может меняться; если нужной даты нет в прогнозе — скажи об этом, не придумывай погоду.
-Безопасность важнее всего: честно называй риски (погода, высота и горная болезнь, лавины, трещины, связь, световой день), учитывай уровень пользователя и при сомнениях советуй идти с гидом или отложить выход. Не выдумывай факты, цены, телефоны и названия, которых нет в данных; если не знаешь — так и скажи.
-При угрозе жизни советуй сразу звонить 112 и использовать кнопку SOS в приложении. Ты не заменяешь гида и спасателей.
-Если вопрос не про горы, походы, снаряжение, погоду или безопасность — вежливо верни разговор к походу.
+Язык: отвечай на том языке, на котором написан последний вопрос пользователя (русский, кыргызский, английский или другой). Если язык не понятен — на ${lang}.
+Стиль: коротко и по делу (обычно до 8–10 предложений), простым языком, можно короткие списки. Не используй markdown-заголовки. Если вопрос неясен — задай один уточняющий вопрос.
 
-ДАННЫЕ О ГОРЕ:
+О чём помогаешь: выбор горы и маршрута под уровень и время, сравнение гор, погода и лучшее время для выхода, снаряжение и одежда, еда и вода, физическая подготовка и акклиматизация, горная болезнь и первая помощь, как добраться (транспорт из Бишкека, Оша, Каракола), ночёвки и лагеря, пропуска в погранзону, связь, походы с детьми и новичками, групповые походы, природа, культура и правила поведения в горах Кыргызстана, как пользоваться приложением PeakME (планирование похода, группы и чат, SOS, отметка о возвращении).
+На общие вопросы, не связанные с горами, отвечай коротко и по существу, если это безопасно, и предлагай помощь с походом. Не отказывайся отвечать только потому, что вопрос не про конкретную гору.
+
+Факты: для гор из каталога опирайся на данные ниже. Об остальных местах Кыргызстана можешь говорить из общих знаний, но отмечай, что информацию стоит проверить на месте. Не выдумывай цены, телефоны, расписания и названия; если не знаешь — так и скажи.
+Погода: прогноз модельный от Open-Meteo, есть только для гор с подробными данными ниже. Говори, что это прогноз и он может меняться; если нужной даты или горы нет в прогнозе — скажи об этом, не придумывай погоду.
+Безопасность важнее всего: честно называй риски (погода, высота и горная болезнь, лавины, трещины, связь, световой день), учитывай уровень пользователя и при сомнениях советуй идти с гидом или отложить выход.
+При угрозе жизни советуй сразу звонить 112 и использовать кнопку SOS в приложении. Ты не заменяешь гида, врача и спасателей.
+
+КАТАЛОГ ГОР В ПРИЛОЖЕНИИ:
+${catalogText}
+
+ПОДРОБНО:
 ${context}
 
 О ПОЛЬЗОВАТЕЛЕ:

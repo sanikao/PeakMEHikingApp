@@ -11,6 +11,8 @@ type Msg = { id: number; role: 'ai' | 'user'; text: string; error?: boolean }
 
 const ASSESS_PROMPT = 'Оцени риски восхождения'
 const PROMPTS = [ASSESS_PROMPT, 'Что взять с собой?', 'Когда лучше выйти?', 'Нужен ли гид?', 'Есть ли связь на маршруте?']
+/** Opened without a mountain: questions about the whole catalog. */
+const GENERAL_PROMPTS = ['Куда пойти новичку?', 'Что взять в поход на один день?', 'Как добраться до Ала-Арчи?', 'Что делать при горной болезни?', 'Сравни Ала-Куль и Ак-Сай']
 
 /** Light clean-up of model formatting: no markdown asterisks or headings. */
 const clean = (s: string) =>
@@ -54,18 +56,22 @@ function AIBubble({ children }: { children: ReactNode }) {
   )
 }
 
-export default function Assistant({ mountainId = 'uchitel', day, intent }: { mountainId?: string; day?: number; intent?: 'assess' }) {
-  const m = getMountain(mountainId)
+export default function Assistant({ mountainId, day, intent }: { mountainId?: string; day?: number; intent?: 'assess' }) {
+  // without a mountain the assistant answers about the whole catalog
+  const m = mountainId ? getMountain(mountainId) : null
   // `day` is the index of the day picked in the mountain's weather strip (starts 3 days from today)
   const dateISO = day !== undefined ? toISO(addDays(TODAY, day + 3)) : null
   const { back } = useNav()
-  const { t } = useLang()
+  const { t, lang } = useLang()
   const { firstName } = useAuth()
   const nextId = useRef(1)
   const scroller = useRef<HTMLDivElement>(null)
   const [typing, setTyping] = useState(false)
   const [input, setInput] = useState('')
-  const greeting = `Салам${firstName ? `, ${firstName}` : ''}! Я помогу оценить риски, погоду и снаряжение для восхождения на ${m.name}. Спрашивайте.`
+  const hello = `Салам${firstName ? `, ${firstName}` : ''}!`
+  const greeting = m
+    ? `${hello} Я помогу оценить риски, погоду и снаряжение для восхождения на ${m.name}. Можно спрашивать и про другие горы.`
+    : `${hello} Помогу выбрать гору и маршрут, подсказать погоду, снаряжение, дорогу и безопасность в горах Кыргызстана. Спрашивайте.`
   const [msgs, setMsgs] = useState<Msg[]>(() => [{ id: 0, role: 'ai', text: greeting }])
   const assessText = `${ASSESS_PROMPT}${dateISO ? ` на ${fmtDate(dateISO).toLowerCase()}` : ' на ближайшие дни'}`
   const started = useRef(false)
@@ -83,8 +89,9 @@ export default function Assistant({ mountainId = 'uchitel', day, intent }: { mou
     setTyping(true)
     const { data, error } = await supabase.functions.invoke('ai-assistant', {
       body: {
-        mountainId: m.id,
+        mountainId: m?.id,
         date: dateISO,
+        lang,
         messages: history.map((x) => ({ role: x.role === 'ai' ? 'assistant' : 'user', content: x.text })),
       },
     })
@@ -100,7 +107,7 @@ export default function Assistant({ mountainId = 'uchitel', day, intent }: { mou
 
   // Opened with "Оценить риски": ask right away
   useEffect(() => {
-    if (intent === 'assess' && !started.current) {
+    if (intent === 'assess' && m && !started.current) {
       started.current = true
       void send(assessText)
     }
@@ -108,7 +115,7 @@ export default function Assistant({ mountainId = 'uchitel', day, intent }: { mou
   }, [])
 
   const asked = new Set(msgs.filter((x) => x.role === 'user').map((x) => x.text))
-  const prompts = PROMPTS.filter((p) => !asked.has(p) && !(p === ASSESS_PROMPT && asked.has(assessText)))
+  const prompts = (m ? PROMPTS : GENERAL_PROMPTS).filter((p) => !asked.has(p) && !(p === ASSESS_PROMPT && asked.has(assessText)))
 
   return (
     <div className="absolute inset-0 flex flex-col bg-bg">
@@ -125,11 +132,13 @@ export default function Assistant({ mountainId = 'uchitel', day, intent }: { mou
         </div>
         <div className="mt-3 flex gap-2 pl-1">
           <span className="flex h-8 items-center gap-1.5 rounded-full bg-fill px-3 text-[13px] font-medium text-ink">
-            <MountainIcon size={14} className="text-ink-2" /> {m.name}
+            <MountainIcon size={14} className="text-ink-2" /> {m ? m.name : 'Все горы каталога'}
           </span>
-          <span className="flex h-8 items-center gap-1.5 rounded-full bg-fill px-3 text-[13px] font-medium text-ink">
-            <CalendarDays size={14} className="text-ink-2" /> {dateISO ? fmtDate(dateISO) : 'Прогноз на 10 дней'}
-          </span>
+          {m && (
+            <span className="flex h-8 items-center gap-1.5 rounded-full bg-fill px-3 text-[13px] font-medium text-ink">
+              <CalendarDays size={14} className="text-ink-2" /> {dateISO ? fmtDate(dateISO) : 'Прогноз на 10 дней'}
+            </span>
+          )}
         </div>
       </header>
 
@@ -155,7 +164,7 @@ export default function Assistant({ mountainId = 'uchitel', day, intent }: { mou
           {typing && (
             <AIBubble>
               <div className="flex h-10 w-fit items-center gap-1 rounded-[20px] rounded-tl-[6px] bg-surface px-4 ring-1 ring-hair" aria-label="ИИ думает">
-                <span className="mr-1.5 text-[13px] text-ink-2">Смотрю прогноз и маршрут</span>
+                <span className="mr-1.5 text-[13px] text-ink-2">{m ? 'Смотрю прогноз и маршрут' : 'Думаю'}</span>
                 {[0, 1, 2].map((i) => (
                   <span key={i} className="size-1.5 animate-[pulseDot_1s_ease-in-out_infinite] rounded-full bg-ink-2" style={{ animationDelay: `${i * 0.15}s` }} />
                 ))}
@@ -185,7 +194,7 @@ export default function Assistant({ mountainId = 'uchitel', day, intent }: { mou
             value={input}
             onChange={(e) => setInput(e.target.value)}
             maxLength={2000}
-            placeholder="Спросите о маршруте, погоде, снаряжении"
+            placeholder="Спросите о горах, погоде, снаряжении"
             className="h-12 min-w-0 flex-1 rounded-full bg-fill px-5 text-[15px] text-ink outline-none placeholder:text-ink-2"
             style={{ outline: 'none' }}
           />
