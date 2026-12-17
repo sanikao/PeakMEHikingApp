@@ -14,6 +14,8 @@ export type Route =
   | { name: 'sos' }
   /** `intent: 'assess'` opens the chat with a ready risk assessment. */
   | { name: 'ai'; mountainId?: string; day?: number; intent?: 'assess' }
+  /** Edit or cancel the user's personal trip. */
+  | { name: 'trip'; id: string }
   /** Organizer's form for changing a group hike. */
   | { name: 'editGroup'; id: string }
   | { name: 'editProfile' }

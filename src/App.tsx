@@ -262,6 +262,8 @@ function Prototype({ framed }: { framed: boolean }) {
                 <GroupChat id={r.id} />
               ) : r.name === 'ai' ? (
                 <Assistant mountainId={r.mountainId} day={r.day} intent={r.intent} />
+              ) : r.name === 'trip' ? (
+                <PlanTrip tripId={r.id} />
               ) : r.name === 'editGroup' ? (
                 <GroupEdit id={r.id} />
               ) : r.name === 'editProfile' ? (

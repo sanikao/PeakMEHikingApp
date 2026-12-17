@@ -103,7 +103,7 @@ export default function Home() {
                 </div>
               </div>
             ) : (
-            <button onClick={() => push(trip.groupId ? { name: 'group', id: trip.groupId } : { name: 'mountain', id: next.id })} className="press w-full text-left">
+            <button onClick={() => push(trip.groupId ? { name: 'group', id: trip.groupId } : { name: 'trip', id: trip.id })} className="press w-full text-left">
               <div className="relative h-[200px] overflow-hidden rounded-card bg-fill">
                 <img src={next.photo} alt="" className="absolute inset-0 size-full object-cover" />
                 <div className="absolute left-3 top-3">

@@ -52,6 +52,10 @@ type Ctx = {
   /** Upcoming trips (today and later), soonest first. */
   upcoming: Trip[]
   addTrip: (t: NewTrip) => Promise<ActionResult>
+  /** Changes a personal trip (mountain, route, date, contact, return time). */
+  updateTrip: (id: string, t: NewTrip) => Promise<ActionResult>
+  /** Removes a personal trip from the list (kept in the database as cancelled). Group trips: use leave(). */
+  cancelTrip: (id: string) => Promise<ActionResult>
   /** Groups that haven't started yet, soonest first. */
   allGroups: Group[]
   /** Any loaded group, including past ones; undefined while loading or if it doesn't exist. */
@@ -276,6 +280,38 @@ export function TripsProvider({ userId, children }: { userId: string | null; chi
     return { ok: true, id: (data as { id: string }).id }
   }
 
+  const updateTrip: Ctx['updateTrip'] = async (id, t) => {
+    const contact = contactFields(t)
+    if ('error' in contact) return { ok: false, error: contact.error as string }
+    const { error } = await supabase
+      .from('hiking_plans')
+      .update({
+        mountain_id: t.mountainId,
+        route_id: await routeId(t.mountainId, t.routeName),
+        start_date: t.dateISO,
+        expected_return_at: returnAt(t.mountainId, t.dateISO, t.returnTime),
+        ...contact,
+      })
+      .eq('id', id)
+      .is('group_id', null)
+    if (error) {
+      console.error('[PeakME] trip update failed', error)
+      return { ok: false, error: message(error) }
+    }
+    await reload()
+    return { ok: true, id }
+  }
+
+  const cancelTrip: Ctx['cancelTrip'] = async (id) => {
+    const { error } = await supabase.from('hiking_plans').update({ status: 'cancelled' }).eq('id', id).is('group_id', null)
+    if (error) {
+      console.error('[PeakME] trip cancel failed', error)
+      return { ok: false, error: message(error) }
+    }
+    await reload()
+    return { ok: true }
+  }
+
   const createGroup: Ctx['createGroup'] = async (g, plan) => {
     if (!userId) return { ok: false, error: message({ message: 'not_authenticated' }) }
     const contact = contactFields(plan)
@@ -376,7 +412,7 @@ export function TripsProvider({ userId, children }: { userId: string | null; chi
 
   return (
     <TripsContext.Provider
-      value={{ status, reload, trips, upcoming, addTrip, allGroups, getGroup, createGroup, isJoined, join, leave, updateGroup, deleteGroup, seatsLeft, members, returnTrip, confirmReturn }}
+      value={{ status, reload, trips, upcoming, addTrip, updateTrip, cancelTrip, allGroups, getGroup, createGroup, isJoined, join, leave, updateGroup, deleteGroup, seatsLeft, members, returnTrip, confirmReturn }}
     >
       {children}
     </TripsContext.Provider>

@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from 'react'
-import { Banknote, Check, ChevronLeft, ChevronRight, Clock, MapPin, Minus, Phone, Plus, ShieldCheck, UserRound, Users } from 'lucide-react'
-import { TODAY, addDays, getMountain, mountains, toISO, weatherFor, weekday } from '../data'
+import { Banknote, Check, ChevronLeft, ChevronRight, Clock, MapPin, Minus, Phone, Plus, ShieldCheck, Trash2, UserRound, Users } from 'lucide-react'
+import { TODAY, addDays, fmtDate, getMountain, mountains, toISO, weatherFor, weekday } from '../data'
 import { useNav } from '../nav'
-import { useTrips } from '../trips'
+import { useTrips, type Trip } from '../trips'
 import { GearSection } from '../components/cards'
 import { BottomSheet, Button, IconButton, Segmented, cx, riskColor } from '../ui'
 
@@ -20,20 +20,39 @@ const inputCls = 'h-12 w-full min-w-0 bg-transparent text-[16px] text-ink outlin
 const DAYS = Array.from({ length: 14 }, (_, i) => toISO(addDays(TODAY, i + 1)))
 const RETURN_TIMES = ['14:00', '16:00', '18:00', '20:00', '22:00']
 
-export default function PlanTrip({ mountainId = 'uchitel', group = false }: { mountainId?: string; group?: boolean }) {
+export default function PlanTrip({ mountainId = 'uchitel', group = false, tripId }: { mountainId?: string; group?: boolean; tripId?: string }) {
+  const { back } = useNav()
+  const { trips, status } = useTrips()
+  if (!tripId) return <TripForm mountainId={mountainId} group={group} />
+  const trip = trips.find((t) => t.id === tripId && !t.groupId)
+  if (!trip)
+    return (
+      <div className="absolute inset-0 bg-bg px-4 pt-[calc(var(--top-inset)_+_5px)]">
+        <IconButton icon={ChevronLeft} label="Назад" variant="plain" onClick={back} />
+        <p className="px-1 pt-10 text-center text-[14px] text-ink-2">{status === 'loading' ? 'Загрузка…' : 'Поход не найден — возможно, он уже отменён.'}</p>
+      </div>
+    )
+  return <TripForm mountainId={trip.mountainId} trip={trip} />
+}
+
+function TripForm({ mountainId, group = false, trip }: { mountainId: string; group?: boolean; trip?: Trip }) {
   const { back, setTab, push } = useNav()
-  const { addTrip, createGroup } = useTrips()
+  const { addTrip, createGroup, updateTrip, cancelTrip } = useTrips()
+  const editing = !!trip
   const [mId, setMId] = useState(mountainId)
   const m = getMountain(mId)
-  const [route, setRoute] = useState(0)
-  const [date, setDate] = useState(DAYS[2])
+  const [route, setRoute] = useState(() => (trip ? Math.max(0, getMountain(trip.mountainId).routes.findIndex((r) => r.name === trip.routeName)) : 0))
+  const [date, setDate] = useState(trip?.dateISO ?? DAYS[2])
+  // when editing, keep the trip's own date selectable even if it's outside the next 14 days
+  const days = trip && !DAYS.includes(trip.dateISO) ? [trip.dateISO, ...DAYS].sort() : DAYS
+  const [confirmCancel, setConfirmCancel] = useState(false)
   const [mode, setMode] = useState<'personal' | 'group'>(group ? 'group' : 'personal')
   const [size, setSize] = useState(8)
   const [meet, setMeet] = useState('Бишкек, Филармония, 06:00')
   const [price, setPrice] = useState('')
-  const [contactName, setContactName] = useState('')
-  const [contactPhone, setContactPhone] = useState('')
-  const [returnTime, setReturnTime] = useState('18:00')
+  const [contactName, setContactName] = useState(trip?.contactName ?? '')
+  const [contactPhone, setContactPhone] = useState(trip?.contactPhone ?? '')
+  const [returnTime, setReturnTime] = useState(trip?.returnTime || '18:00')
   const [pickMountain, setPickMountain] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -68,6 +87,12 @@ export default function PlanTrip({ mountainId = 'uchitel', group = false }: { mo
       if (!r.ok) return setError(r.error)
       setTab('groups')
       if (r.id) push({ name: 'group', id: r.id })
+    } else if (trip) {
+      setSaving(true)
+      const r = await updateTrip(trip.id, { mountainId: m.id, routeName, dateISO: date, contactName, contactPhone, returnTime })
+      setSaving(false)
+      if (!r.ok) return setError(r.error)
+      back()
     } else {
       setSaving(true)
       const r = await addTrip({ mountainId: m.id, routeName, dateISO: date, contactName, contactPhone, returnTime })
@@ -81,7 +106,7 @@ export default function PlanTrip({ mountainId = 'uchitel', group = false }: { mo
     <div className="absolute inset-0 bg-bg">
       <div className="no-scrollbar absolute inset-0 overflow-y-auto px-5 pt-[calc(var(--top-inset)_+_5px)] pb-[calc(var(--bottom-inset)_+_96px)]">
         <IconButton icon={ChevronLeft} label="Назад" variant="plain" onClick={back} />
-        <h1 className="mt-3 px-1 text-title text-ink">{group ? 'Создать группу' : 'Создать поход'}</h1>
+        <h1 className="mt-3 px-1 text-title text-ink">{editing ? 'Мой поход' : group ? 'Создать группу' : 'Создать поход'}</h1>
 
         <Field title="Гора">
           <button onClick={() => setPickMountain(true)} className="flex w-full items-center gap-3.5 rounded-card border border-hair bg-surface p-3 text-left active:bg-fill">
@@ -120,7 +145,7 @@ export default function PlanTrip({ mountainId = 'uchitel', group = false }: { mo
         </div>
         <Field title="Дата" hint={weatherFor(date) ? `Прогноз: ${weatherFor(date).baseT > 0 ? '+' : ''}${weatherFor(date).baseT}° у подножия, ветер ${weatherFor(date).wind} м/с` : 'Прогноз появится за 7 дней до выхода'}>
           <div className="no-scrollbar -mx-5 flex gap-1.5 overflow-x-auto px-5">
-            {DAYS.map((iso) => {
+            {days.map((iso) => {
               const d = new Date(iso + 'T00:00')
               const w = weatherFor(iso)
               const on = iso === date
@@ -139,6 +164,7 @@ export default function PlanTrip({ mountainId = 'uchitel', group = false }: { mo
           </div>
         </Field>
 
+        {!editing && (
         <Field title="Формат" hint={isGroup ? 'Другие смогут найти поход во вкладке «Группы», присоединиться и общаться в общем чате.' : 'Личный поход видите только вы. Чтобы был чат с участниками, выберите «Групповой».'}>
           <Segmented
             value={mode}
@@ -149,6 +175,7 @@ export default function PlanTrip({ mountainId = 'uchitel', group = false }: { mo
             ]}
           />
         </Field>
+        )}
 
         {isGroup && (
           <Field title="Группа">
@@ -216,6 +243,14 @@ export default function PlanTrip({ mountainId = 'uchitel', group = false }: { mo
             {m.permit ? 'Для этого маршрута нужен пропуск в погранзону — оформите его заранее.' : 'Пропуск в погранзону не нужен.'} Связь: {m.signal.toLowerCase()}.
           </p>
         </div>
+
+        {editing && (
+          <div className="pt-6 text-center">
+            <button onClick={() => setConfirmCancel(true)} className="inline-flex items-center gap-1.5 text-[14px] font-medium text-sos">
+              <Trash2 size={15} /> Отменить поход
+            </button>
+          </div>
+        )}
       </div>
 
       <div className="absolute inset-x-0 bottom-0 z-30 border-t border-hair bg-surface px-5 pt-3 pb-[var(--bottom-inset)]">
@@ -224,6 +259,38 @@ export default function PlanTrip({ mountainId = 'uchitel', group = false }: { mo
           {saving ? 'Сохраняем…' : 'Сохранить'}
         </Button>
       </div>
+
+      {trip && (
+        <BottomSheet open={confirmCancel} title="Отменить поход?" onClose={() => !saving && setConfirmCancel(false)}>
+          <div className="pb-4">
+            <p className="text-[15px] leading-[22px] text-ink-2">
+              {m.name}, {fmtDate(trip.dateISO).toLowerCase()} — поход исчезнет из списка «Мои походы».
+            </p>
+            {error && <p className="pt-3 text-[13px] text-sos">{error}</p>}
+            <div className="mt-5 flex gap-3">
+              <Button size="md" variant="secondary" className="flex-1" disabled={saving} onClick={() => setConfirmCancel(false)}>
+                Оставить
+              </Button>
+              <Button
+                size="md"
+                className="flex-1 bg-sos!"
+                disabled={saving}
+                onClick={async () => {
+                  setSaving(true)
+                  setError('')
+                  const r = await cancelTrip(trip.id)
+                  setSaving(false)
+                  if (!r.ok) return setError(r.error)
+                  setConfirmCancel(false)
+                  back()
+                }}
+              >
+                {saving ? 'Отменяем…' : 'Отменить поход'}
+              </Button>
+            </div>
+          </div>
+        </BottomSheet>
+      )}
 
       <BottomSheet open={pickMountain} title="Выберите гору" onClose={() => setPickMountain(false)}>
         <div className="no-scrollbar flex max-h-[420px] flex-col overflow-y-auto pb-2">

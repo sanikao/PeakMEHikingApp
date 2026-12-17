@@ -98,7 +98,7 @@ export default function Profile() {
           title: m.name,
           meta: `${fmtDate(tr.dateISO)} · ${tr.mode === 'group' ? 'в группе' : 'личный'}`,
           when: countdown(tr.dateISO),
-          open: () => push(tr.groupId ? { name: 'group', id: tr.groupId } : { name: 'mountain', id: m.id }),
+          open: () => push(tr.groupId ? { name: 'group', id: tr.groupId } : { name: 'trip', id: tr.id }),
         }
       })
 
