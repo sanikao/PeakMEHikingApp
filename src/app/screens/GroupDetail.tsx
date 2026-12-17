@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, ChevronLeft, MapPin, MessageCircle, Share2, ShieldCheck, Star } from 'lucide-react'
-import { PEOPLE, ME, buildPlan, getMountain } from '../data'
+import { Check, ChevronLeft, MapPin, MessageCircle, Share2, ShieldCheck } from 'lucide-react'
+import { buildPlan, getMountain, type Group } from '../data'
 import { useNav } from '../nav'
 import { useTrips } from '../trips'
 import { useAuth } from '../auth'
@@ -9,20 +9,60 @@ import { Avatar, Button, DifficultyBadge, IconButton, RiskBadge, Stat, cx } from
 const HERO = 300
 
 export default function GroupDetail({ id }: { id: string }) {
-  const { back, push, setStatusTone } = useNav()
-  const { getGroup, isJoined, join, seatsLeft, members } = useTrips()
-  const { displayName, initials } = useAuth()
+  const { back, setStatusTone } = useNav()
+  const { getGroup, status } = useTrips()
   const g = getGroup(id)
+
+  useEffect(() => {
+    if (!g) setStatusTone('dark')
+  }, [g, setStatusTone])
+
+  if (!g)
+    return (
+      <div className="absolute inset-0 bg-bg px-4 pt-[calc(var(--top-inset)_+_5px)]">
+        <IconButton icon={ChevronLeft} label="Назад" variant="plain" onClick={back} />
+        <p className="px-1 pt-10 text-center text-[14px] text-ink-2">
+          {status === 'loading' ? 'Загрузка…' : status === 'error' ? 'Не удалось загрузить группу. Проверьте интернет.' : 'Группа не найдена'}
+        </p>
+      </div>
+    )
+  return <GroupView g={g} />
+}
+
+function GroupView({ g }: { g: Group }) {
+  const { back, push, setStatusTone } = useNav()
+  const { isJoined, join, leave, seatsLeft } = useTrips()
+  const { displayName, initials } = useAuth()
   const m = getMountain(g.mountainId)
   const joined = isJoined(g.id)
   const left = seatsLeft(g)
-  const people = members(g)
+  const people = g.people ?? []
   const plan = buildPlan(g)
   const [compact, setCompact] = useState(false)
   const [justJoined, setJustJoined] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [confirmLeave, setConfirmLeave] = useState(false)
   const img = useRef<HTMLImageElement>(null)
 
   useEffect(() => setStatusTone(compact ? 'dark' : 'light'), [compact, setStatusTone])
+
+  const onJoin = async () => {
+    setBusy(true)
+    setError('')
+    const r = await join(g.id)
+    setBusy(false)
+    if (r.ok) setJustJoined(true)
+    else setError(r.error)
+  }
+  const onLeave = async () => {
+    setBusy(true)
+    setError('')
+    const r = await leave(g.id)
+    setBusy(false)
+    setConfirmLeave(false)
+    if (!r.ok) setError(r.error)
+  }
 
   return (
     <div className="absolute inset-0 bg-bg">
@@ -79,14 +119,14 @@ export default function GroupDetail({ id }: { id: string }) {
             <div className="min-w-0 flex-1">
               <div className="text-[16px] font-semibold text-ink">{g.organizer}{g.mine && ' (вы)'}</div>
               <div className="flex items-center gap-1 text-[13px] text-ink-2">
-                {g.guide ? (
-                  <>
-                    <ShieldCheck size={14} className="text-primary" /> Сертифицированный гид · <Star size={12} fill="currentColor" /> 4.9 · 48 походов
-                  </>
-                ) : g.mine ? (
+                {g.mine ? (
                   'Вы собрали эту группу'
+                ) : g.guide ? (
+                  <>
+                    <ShieldCheck size={14} className="text-primary" /> С группой идёт гид
+                  </>
                 ) : (
-                  'Опытный участник · 23 похода'
+                  'Организатор группы'
                 )}
               </div>
             </div>
@@ -128,13 +168,13 @@ export default function GroupDetail({ id }: { id: string }) {
           </div>
           <div className="mt-3 overflow-hidden rounded-card border border-hair bg-surface">
             {people.map((p, i) => (
-              <div key={p} className={cx('flex items-center gap-3 px-4 py-3', i > 0 && 'border-t border-hair', p === ME && justJoined && 'animate-[fadeIn_.5s_ease-out]')}>
-                <Avatar initials={p === ME ? initials : p} size={36} />
+              <div key={p.key} className={cx('flex items-center gap-3 px-4 py-3', i > 0 && 'border-t border-hair', p.self && justJoined && 'animate-[fadeIn_.5s_ease-out]')}>
+                <Avatar initials={p.self ? initials : p.initials} size={36} />
                 <span className="flex-1 text-[15px] text-ink">
-                  {p === ME ? displayName : (PEOPLE[p] ?? p)}
-                  {p === ME && <span className="text-ink-2"> · вы</span>}
+                  {p.self ? displayName : p.name}
+                  {p.self && <span className="text-ink-2"> · вы</span>}
                 </span>
-                {(p === ME ? g.mine : (PEOPLE[p] ?? '') === g.organizer) && <span className="text-[12px] font-medium text-ink-2">организатор</span>}
+                {p.organizer && <span className="text-[12px] font-medium text-ink-2">организатор</span>}
               </div>
             ))}
             {Array.from({ length: Math.min(left, 2) }).map((_, i) => (
@@ -144,6 +184,25 @@ export default function GroupDetail({ id }: { id: string }) {
               </div>
             ))}
           </div>
+          {joined && !g.mine && (
+            <div className="mt-4 text-center">
+              {confirmLeave ? (
+                <div className="flex items-center justify-center gap-4 text-[14px]">
+                  <span className="text-ink-2">Выйти из группы?</span>
+                  <button disabled={busy} onClick={() => void onLeave()} className="font-semibold text-sos disabled:opacity-50">
+                    Выйти
+                  </button>
+                  <button disabled={busy} onClick={() => setConfirmLeave(false)} className="font-semibold text-ink">
+                    Отмена
+                  </button>
+                </div>
+              ) : (
+                <button onClick={() => setConfirmLeave(true)} className="text-[14px] font-medium text-ink-2">
+                  Выйти из группы
+                </button>
+              )}
+            </div>
+          )}
         </section>
       </div>
 
@@ -155,7 +214,9 @@ export default function GroupDetail({ id }: { id: string }) {
       </div>
 
       {/* actions */}
-      <div className="absolute inset-x-0 bottom-0 z-30 flex gap-3 border-t border-hair bg-surface px-5 pt-3 pb-[var(--bottom-inset)]">
+      <div className="absolute inset-x-0 bottom-0 z-30 border-t border-hair bg-surface px-5 pt-3 pb-[var(--bottom-inset)]">
+        {error && <p className="pb-2 text-[13px] leading-[18px] text-sos">{error}</p>}
+        <div className="flex gap-3">
         {joined ? (
           <>
             <div className="flex h-[52px] flex-1 items-center justify-center gap-1.5 rounded-full bg-mist text-[15px] font-semibold text-primary">
@@ -166,18 +227,11 @@ export default function GroupDetail({ id }: { id: string }) {
             </Button>
           </>
         ) : (
-          <Button
-            size="md"
-            full
-            disabled={left === 0}
-            onClick={() => {
-              join(g.id)
-              setJustJoined(true)
-            }}
-          >
-            {left === 0 ? 'Мест нет' : 'Присоединиться'}
+          <Button size="md" full disabled={left === 0 || busy} onClick={() => void onJoin()}>
+            {left === 0 ? 'Мест нет' : busy ? 'Присоединяем…' : 'Присоединиться'}
           </Button>
         )}
+        </div>
       </div>
     </div>
   )

@@ -274,7 +274,13 @@ export type Group = {
   meet: string
   /** True for groups the user created in the app. */
   mine?: boolean
+  /** True when the signed-in user is a member (groups loaded from Supabase). */
+  joined?: boolean
+  /** Participants with names (groups loaded from Supabase); organizer first. */
+  people?: GroupPerson[]
 }
+
+export type GroupPerson = { key: string; name: string; initials: string; self?: boolean; organizer?: boolean }
 
 export const groups: Group[] = [
   { id: 'g1', title: 'Ала-Куль за выходные + 1 день', mountainId: 'alakul', date: '27–29 июня', dateISO: '2025-06-27', organizer: 'Нурлан Токтогулов', guide: true, seatsLeft: 2, seatsTotal: 10, price: 6500, members: ['НТ', 'АС', 'ЭК', 'ДМ'], photo: hikers, meet: 'Бишкек, Филармония, 06:00' },
@@ -301,7 +307,11 @@ export const ME = '@me'
 
 /* ---------- Prototype calendar: "today" is Wed, 18 June 2025 ---------- */
 
-export const TODAY = new Date(2025, 5, 18)
+/** Today's date on this device (local midnight). */
+export const TODAY = (() => {
+  const d = new Date()
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate())
+})()
 const WD = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб']
 const MONTHS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря']
 
@@ -321,6 +331,16 @@ export const daysUntil = (iso: string) => Math.round((parseISO(iso).getTime() - 
 export const plural = (n: number, one: string, few: string, many: string) =>
   n % 10 === 1 && n % 100 !== 11 ? one : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? few : many
 /** "сегодня", "завтра", "через 3 дня" */
+/** "Сб, 21 июня" for one day, "27–29 июня" or "30 июня – 2 июля" for a range. */
+export const fmtRange = (startISO: string, endISO?: string | null) => {
+  if (!endISO || endISO === startISO) return fmtDate(startISO)
+  const a = parseISO(startISO)
+  const b = parseISO(endISO)
+  return a.getMonth() === b.getMonth() && a.getFullYear() === b.getFullYear()
+    ? `${a.getDate()}–${b.getDate()} ${MONTHS[b.getMonth()]}`
+    : `${a.getDate()} ${MONTHS[a.getMonth()]} – ${b.getDate()} ${MONTHS[b.getMonth()]}`
+}
+
 export const countdown = (iso: string) => {
   const n = daysUntil(iso)
   return n <= 0 ? 'сегодня' : n === 1 ? 'завтра' : `через ${n} ${plural(n, 'день', 'дня', 'дней')}`

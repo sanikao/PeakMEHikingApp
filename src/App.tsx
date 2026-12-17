@@ -13,7 +13,7 @@ import Groups from './app/screens/Groups'
 import GroupDetail from './app/screens/GroupDetail'
 import GroupChat from './app/screens/GroupChat'
 import { TripsProvider } from './app/trips'
-import Profile from './app/screens/Profile'
+import Profile, { EditProfile, PeopleSearch, UserProfile } from './app/screens/Profile'
 import Sos from './app/screens/Sos'
 import { NavContext, type Route, type StatusTone, type Tab } from './app/nav'
 import { HomeIndicator, StatusBar, cx } from './app/ui'
@@ -261,6 +261,12 @@ function Prototype({ framed }: { framed: boolean }) {
                 <GroupChat id={r.id} />
               ) : r.name === 'ai' ? (
                 <Assistant mountainId={r.mountainId} day={r.day} intent={r.intent} />
+              ) : r.name === 'editProfile' ? (
+                <EditProfile />
+              ) : r.name === 'people' ? (
+                <PeopleSearch />
+              ) : r.name === 'user' ? (
+                <UserProfile id={r.id} />
               ) : (
                 <PlaceholderScreen title={r.title} icon={r.icon} />
               )}

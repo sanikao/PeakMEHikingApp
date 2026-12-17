@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from 'react'
 import { Check, ChevronLeft, ChevronRight, Clock, MapPin, Minus, Phone, Plus, ShieldCheck, UserRound, Users } from 'lucide-react'
-import { TODAY, addDays, fmtDate, getMountain, mountains, toISO, weatherFor, weekday } from '../data'
+import { TODAY, addDays, getMountain, mountains, toISO, weatherFor, weekday } from '../data'
 import { useNav } from '../nav'
 import { useTrips } from '../trips'
-import { useAuth } from '../auth'
+import { GearSection } from '../components/cards'
 import { BottomSheet, Button, IconButton, Segmented, cx, riskColor } from '../ui'
 
 function Field({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
@@ -23,7 +23,6 @@ const RETURN_TIMES = ['14:00', '16:00', '18:00', '20:00', '22:00']
 export default function PlanTrip({ mountainId = 'uchitel', group = false }: { mountainId?: string; group?: boolean }) {
   const { back, setTab, push } = useNav()
   const { addTrip, createGroup } = useTrips()
-  const { displayName } = useAuth()
   const [mId, setMId] = useState(mountainId)
   const m = getMountain(mId)
   const [route, setRoute] = useState(0)
@@ -35,31 +34,43 @@ export default function PlanTrip({ mountainId = 'uchitel', group = false }: { mo
   const [contactPhone, setContactPhone] = useState('')
   const [returnTime, setReturnTime] = useState('18:00')
   const [pickMountain, setPickMountain] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
 
   const isGroup = mode === 'group'
   const valid = contactName.trim() && contactPhone.replace(/\D/g, '').length >= 9 && (!isGroup || meet.trim())
 
-  const save = () => {
+  const save = async () => {
     const routeName = m.routes[route].name
+    setError('')
     if (isGroup) {
-      const g = createGroup({
-        title: `${m.name} — сборная группа`,
-        mountainId: m.id,
-        date: fmtDate(date),
-        dateISO: date,
-        organizer: displayName,
-        guide: false,
-        seatsTotal: size,
-        seatsLeft: size - 1,
-        price: 0,
-        photo: m.photo,
-        meet,
-      })
-      addTrip({ mountainId: m.id, routeName, dateISO: date, mode, contactName, contactPhone, returnTime, groupId: g.id })
+      // "Бишкек, Филармония, 06:00" → place + time
+      const tm = meet.trim().match(/^(.*?)[,\s]*(\d{1,2})[:.](\d{2})$/)
+      if (!tm || Number(tm[2]) > 23 || Number(tm[3]) > 59 || tm[1].trim().length < 2) {
+        setError('Укажите место и время сбора, например «Бишкек, Филармония, 06:00».')
+        return
+      }
+      setSaving(true)
+      const r = await createGroup(
+        {
+          mountainId: m.id,
+          title: `${m.name} — сборная группа`,
+          dateISO: date,
+          meetingPoint: tm[1].trim().slice(0, 120),
+          meetingTime: `${tm[2].padStart(2, '0')}:${tm[3]}`,
+          seatsTotal: size,
+        },
+        { routeName, contactName, contactPhone, returnTime },
+      )
+      setSaving(false)
+      if (!r.ok) return setError(r.error)
       setTab('groups')
-      push({ name: 'group', id: g.id })
+      if (r.id) push({ name: 'group', id: r.id })
     } else {
-      addTrip({ mountainId: m.id, routeName, dateISO: date, mode, contactName, contactPhone, returnTime })
+      setSaving(true)
+      const r = await addTrip({ mountainId: m.id, routeName, dateISO: date, contactName, contactPhone, returnTime })
+      setSaving(false)
+      if (!r.ok) return setError(r.error)
       setTab('home')
     }
   }
@@ -102,6 +113,9 @@ export default function PlanTrip({ mountainId = 'uchitel', group = false }: { mo
           </div>
         </Field>
 
+        <div className="pt-7">
+          <GearSection key={m.id} m={m} />
+        </div>
         <Field title="Дата" hint={weatherFor(date) ? `Прогноз: ${weatherFor(date).baseT > 0 ? '+' : ''}${weatherFor(date).baseT}° у подножия, ветер ${weatherFor(date).wind} м/с` : 'Прогноз появится за 7 дней до выхода'}>
           <div className="no-scrollbar -mx-5 flex gap-1.5 overflow-x-auto px-5">
             {DAYS.map((iso) => {
@@ -154,7 +168,7 @@ export default function PlanTrip({ mountainId = 'uchitel', group = false }: { mo
           </Field>
         )}
 
-        <Field title="Экстренный контакт" hint="Получит ваш маршрут и сигнал, если вы не вернётесь вовремя.">
+        <Field title="Экстренный контакт" hint="Сохраняется в плане похода. Расскажите этому человеку о маршруте заранее.">
           <div className="overflow-hidden rounded-card border border-hair bg-surface">
             <label className="flex items-center gap-3.5 px-4">
               <UserRound size={20} className="shrink-0 text-ink-2" />
@@ -167,7 +181,7 @@ export default function PlanTrip({ mountainId = 'uchitel', group = false }: { mo
           </div>
         </Field>
 
-        <Field title="Время возвращения" hint="Если вы не отметитесь до этого времени, PeakME уведомит экстренный контакт.">
+        <Field title="Время возвращения" hint="В этот день на Главной появится кнопка «Я вернулся». Автоматических уведомлений контакту пока нет — договоритесь, что он позвонит, если вы не выйдете на связь.">
           <div className="flex flex-wrap gap-2">
             {RETURN_TIMES.map((tm) => (
               <button
@@ -190,8 +204,9 @@ export default function PlanTrip({ mountainId = 'uchitel', group = false }: { mo
       </div>
 
       <div className="absolute inset-x-0 bottom-0 z-30 border-t border-hair bg-surface px-5 pt-3 pb-[var(--bottom-inset)]">
-        <Button size="md" full disabled={!valid} onClick={save}>
-          Сохранить
+        {error && <p className="pb-2 text-[13px] leading-[18px] text-sos">{error}</p>}
+        <Button size="md" full disabled={!valid || saving} onClick={() => void save()}>
+          {saving ? 'Сохраняем…' : 'Сохранить'}
         </Button>
       </div>
 

@@ -20,6 +20,7 @@ import {
 import { getMountain, reviews, weekWeather, type Mountain, type RouteInfo } from '../data'
 import { useLang, type TKey } from '../i18n'
 import { useNav } from '../nav'
+import { GearSection } from '../components/cards'
 import { AIFab, Avatar, Button, DifficultyBadge, ElevationProfile, IconButton, RiskBadge, Stat, WeatherIcon, cx, riskColor } from '../ui'
 
 type DTab = 'overview' | 'routes' | 'weather' | 'reviews'
@@ -38,7 +39,7 @@ const splitDuration = (d: string): [string, string] => {
 export default function MountainDetail({ id }: { id: string }) {
   const m = getMountain(id)
   const { t } = useLang()
-  const { back, push, setStatusTone, saved, toggleSaved } = useNav()
+  const { back, push, setStatusTone, saved, toggleSaved, setTab: openTab } = useNav()
   const [tab, setTab] = useState<DTab>('overview')
   const [day, setDay] = useState(0)
   const [y, setY] = useState(0)
@@ -141,6 +142,7 @@ export default function MountainDetail({ id }: { id: string }) {
               <p className="text-[16px] leading-[25px] text-ink">{m.about}</p>
               <WeatherPreview day={day} setDay={setDay} onMore={openWeather} />
               <AICard m={m} day={day} onClick={openAI} />
+              <GearSection key={m.id} m={m} />
               <Section title={t('tab.routes')} action={`${t('btn.all')} · ${m.routes.length}`} onAction={() => goTab('routes')}>
                 <RouteCard r={m.routes[0]} />
               </Section>
@@ -180,7 +182,7 @@ export default function MountainDetail({ id }: { id: string }) {
 
       {/* sticky actions */}
       <div className="absolute inset-x-0 bottom-0 z-30 flex gap-3 border-t border-hair bg-surface px-5 pt-3 pb-[var(--bottom-inset)]">
-        <Button size="md" variant="secondary" className="flex-1" onClick={() => push({ name: 'placeholder', title: `${t('btn.findGroup')}: ${m.name}`, icon: 'users' })}>
+        <Button size="md" variant="secondary" className="flex-1" onClick={() => openTab('groups')}>
           {t('btn.findGroup')}
         </Button>
         <Button size="md" className="flex-[1.5]" onClick={() => push({ name: 'plan', mountainId: m.id })}>

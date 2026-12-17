@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowUp, ChevronLeft, MapPin, Navigation, Pin } from 'lucide-react'
-import { PEOPLE, ME, getMountain } from '../data'
+import { PEOPLE, ME, getMountain, type Group } from '../data'
 import { useNav } from '../nav'
 import { useTrips } from '../trips'
 import { useAuth } from '../auth'
@@ -34,9 +34,22 @@ function MiniMap() {
 }
 
 export default function GroupChat({ id }: { id: string }) {
-  const { back, setTab } = useNav()
-  const { getGroup, members } = useTrips()
+  const { back } = useNav()
+  const { getGroup } = useTrips()
   const g = getGroup(id)
+  if (!g)
+    return (
+      <div className="absolute inset-0 bg-bg px-4 pt-[calc(var(--top-inset)_+_5px)]">
+        <IconButton icon={ChevronLeft} label="Назад" variant="plain" onClick={back} />
+        <p className="px-1 pt-10 text-center text-[14px] text-ink-2">Группа не найдена</p>
+      </div>
+    )
+  return <ChatView g={g} />
+}
+
+function ChatView({ g }: { g: Group }) {
+  const { back, setTab } = useNav()
+  const { members } = useTrips()
   const m = getMountain(g.mountainId)
   const people = members(g)
   const org = g.mine ? ME : initialsOf(g.organizer)

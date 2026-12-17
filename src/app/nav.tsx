@@ -14,6 +14,10 @@ export type Route =
   | { name: 'sos' }
   /** `intent: 'assess'` opens the chat with a ready risk assessment. */
   | { name: 'ai'; mountainId?: string; day?: number; intent?: 'assess' }
+  | { name: 'editProfile' }
+  | { name: 'people' }
+  /** Another user's public profile, by profile id. */
+  | { name: 'user'; id: string }
   | { name: 'placeholder'; title: string; icon?: 'sparkles' | 'bell' | 'plus' | 'download' | 'shield' | 'users' | 'calendar' }
 
 export type StatusTone = 'light' | 'dark'

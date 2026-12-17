@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Bell, ChevronRight, Compass, Download, Droplets, MapPin, Plus, ShieldAlert, Snowflake, Sparkles, Wind } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import { ME, countdown, fmtDate, getMountain, groups, mountains, plural } from '../data'
+import { ME, countdown, fmtDate, getMountain, mountains, plural } from '../data'
 import { useTrips } from '../trips'
 import { useAuth } from '../auth'
 import { useLang } from '../i18n'
@@ -14,14 +14,15 @@ import { AIFab, Avatar, IconButton, RiskBadge, SectionHeader, WeatherIcon, cx } 
 export default function Home() {
   const { t } = useLang()
   const { push, setTab, reportScroll, setHomeTone, barHidden } = useNav()
-  const { upcoming, getGroup, members } = useTrips()
+  const { upcoming, getGroup, members, allGroups, status } = useTrips()
   const { firstName, initials } = useAuth()
   // nearest trip the user planned or joined; none for a new account
   const trip = upcoming[0]
   const next = trip ? getMountain(trip.mountainId) : null
   const tripMeta = trip && next ? `${fmtDate(trip.dateISO)} · ${trip.mode === 'group' ? 'в группе' : 'личный'} · ${next.height} м` : ''
   const tripCountdown = trip ? countdown(trip.dateISO) : ''
-  const tripAvatars = trip?.groupId ? members(getGroup(trip.groupId)).slice(0, 3) : [ME]
+  const tripGroup = trip?.groupId ? getGroup(trip.groupId) : undefined
+  const tripAvatars = tripGroup ? members(tripGroup).slice(0, 3) : [ME]
   const more = Math.max(0, upcoming.length - 1)
   const [scrolled, setScrolled] = useState(false)
 
@@ -116,8 +117,8 @@ export default function Home() {
                   <div className="mt-0.5 text-[14px] text-ink-2">{tripMeta}</div>
                 </div>
                 <div className="flex -space-x-2">
-                  {tripAvatars.map((a) => (
-                    <Avatar key={a} initials={a === ME ? initials : a} size={28} ring />
+                  {tripAvatars.map((a, i) => (
+                    <Avatar key={`${a}${i}`} initials={a === ME ? initials : a} size={28} ring />
                   ))}
                 </div>
               </div>
@@ -155,9 +156,12 @@ export default function Home() {
         <section className="pt-10">
           <SectionHeader title={t('home.groups')} action={t('btn.all')} onAction={() => setTab('groups')} />
           <div className="flex flex-col gap-3 px-5 pt-3">
-            {groups.slice(0, 3).map((g) => (
+            {allGroups.slice(0, 3).map((g) => (
               <GroupCard key={g.id} g={g} />
             ))}
+            {status !== 'ready' && !allGroups.length && (
+              <p className="py-4 text-center text-[14px] text-ink-2">{status === 'loading' ? 'Загрузка групп…' : 'Не удалось загрузить группы. Проверьте интернет.'}</p>
+            )}
           </div>
         </section>
 

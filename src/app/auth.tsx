@@ -10,6 +10,34 @@ export type Profile = {
   full_name: string
   experience_level: ExperienceLevel
   avatar_url: string | null
+  bio: string | null
+  nick: string | null
+  city: string | null
+}
+
+export type ProfilePatch = Partial<Pick<Profile, 'full_name' | 'experience_level' | 'bio' | 'nick' | 'city'>>
+
+/** Columns read for any profile (own or another user's). */
+export const PROFILE_COLUMNS = 'id, full_name, experience_level, avatar_url, bio, nick, city'
+const BASE_COLUMNS = 'id, full_name, experience_level, avatar_url, bio'
+
+/** False once the database turns out not to have `nick` / `city` yet (migration not applied). */
+let socialColumns = true
+export const hasSocialColumns = () => socialColumns
+
+type QueryResult = { data: unknown; error: { code?: string; message: string } | null }
+/**
+ * Runs a profiles query with the full column list; if the database does not have the
+ * nick/city columns yet, repeats it with the base columns so the app keeps working.
+ */
+export async function queryProfiles(run: (columns: string, social: boolean) => PromiseLike<QueryResult>): Promise<QueryResult> {
+  if (!socialColumns) return run(BASE_COLUMNS, false)
+  const res = await run(PROFILE_COLUMNS, true)
+  if (res.error?.code === '42703') {
+    socialColumns = false
+    return run(BASE_COLUMNS, false)
+  }
+  return res
 }
 
 /** Result of an auth action: either success or an i18n key with a user-facing message. */
@@ -41,6 +69,8 @@ type Ctx = {
   endRecovery: () => void
   signOut: () => Promise<void>
   refreshProfile: () => Promise<void>
+  /** Saves the user's own profile; `error: 'nick_taken'` when the nickname belongs to someone else. */
+  updateProfile: (patch: ProfilePatch) => Promise<{ ok: true } | { ok: false; error: 'nick_taken' | 'network' | 'unknown' }>
 }
 
 const AuthContext = createContext<Ctx | null>(null)
@@ -128,7 +158,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setProfile(null)
       return
     }
-    const { data, error } = await supabase.from('profiles').select('id, full_name, experience_level, avatar_url').eq('id', userId).maybeSingle()
+    const { data, error } = await queryProfiles((cols) => supabase.from('profiles').select(cols).eq('id', userId).maybeSingle())
     if (error) {
       console.error('[PeakME] profile load failed', error)
       return
@@ -197,6 +227,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
   const endRecovery = useCallback(() => setRecovery(false), [])
 
+  const updateProfile: Ctx['updateProfile'] = async (patch) => {
+    if (!userId) return { ok: false, error: 'unknown' }
+    if (!socialColumns) {
+      delete patch.nick
+      delete patch.city
+    }
+    const run = () => queryProfiles((cols) => supabase.from('profiles').update(patch).eq('id', userId).select(cols).maybeSingle())
+    let { data, error } = await run()
+    // Database without the nick/city columns yet: save the rest of the profile
+    if ((error?.code === 'PGRST204' || error?.code === '42703') && ('nick' in patch || 'city' in patch)) {
+      socialColumns = false
+      delete patch.nick
+      delete patch.city
+      ;({ data, error } = await run())
+    }
+    if (error) {
+      console.error('[PeakME] profile update failed', error)
+      if (error.code === '23505') return { ok: false, error: 'nick_taken' }
+      return { ok: false, error: /fetch|network/i.test(error.message) ? 'network' : 'unknown' }
+    }
+    if (data) setProfile(data as Profile)
+    return { ok: true }
+  }
+
   const signOut = async () => {
     const { error } = await supabase.auth.signOut()
     // If the server can't be reached, still end the session on this device
@@ -231,6 +285,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         endRecovery,
         signOut,
         refreshProfile: loadProfile,
+        updateProfile,
       }}
     >
       {children}
