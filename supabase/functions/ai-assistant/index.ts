@@ -40,6 +40,22 @@ const mentioned = (text: string) => {
 }
 
 const LANG_NAMES: Record<string, string> = { ru: 'русском', en: 'английском', ky: 'кыргызском' }
+// The instruction is repeated in the answer language itself: small models follow that more reliably
+const LANG_RULE: Record<string, string> = {
+  ru: 'Отвечай только на русском языке.',
+  en: 'Reply only in English, even though the data above is in Russian. Translate names and facts you use.',
+  ky: 'Жоопту кыргыз тилинде гана жаз. Маалыматтар орусча болсо да, кыргызча которуп жаз.',
+}
+/** Language of a question by its letters: Kyrgyz-only letters, other Cyrillic, or Latin only. */
+function detectLang(text: string): 'ru' | 'en' | 'ky' | null {
+  const s = text.toLowerCase()
+  if (/[ңөү]/.test(s)) return 'ky'
+  const cyr = (s.match(/[а-яё]/g) ?? []).length
+  const lat = (s.match(/[a-z]/g) ?? []).length
+  if (cyr > lat) return 'ru'
+  if (lat > 0 && lat >= cyr) return 'en'
+  return null
+}
 
 const WEATHER_CODES: Record<number, string> = {
   0: 'ясно', 1: 'преимущественно ясно', 2: 'переменная облачность', 3: 'пасмурно', 45: 'туман', 48: 'изморозь, туман',
@@ -280,9 +296,14 @@ Deno.serve(async (req) => {
     .filter(Boolean)
     .join(' ')
 
-  const lang = LANG_NAMES[body.lang ?? ''] ?? 'русском'
+  // the latest question decides; the app language is used when the letters do not tell
+  const appLang = body.lang === 'en' || body.lang === 'ky' ? body.lang : 'ru'
+  const detected = detectLang(messages[messages.length - 1].content)
+  // Kyrgyz written without ң/ө/ү looks like Russian: trust the app language then
+  const answerLang = detected === 'ru' && appLang === 'ky' ? 'ky' : detected ?? appLang
+  const lang = LANG_NAMES[answerLang]
   const system = `Ты — ИИ-помощник приложения PeakME для походов и восхождений в горах Кыргызстана. Сегодня ${today} (Бишкек).
-Язык: отвечай на том языке, на котором написан последний вопрос пользователя (русский, кыргызский, английский или другой). Если язык не понятен — на ${lang}.
+Язык ответа: ${lang}. Отвечай на языке последнего вопроса пользователя, даже если данные ниже и прошлые ответы на другом языке.
 Стиль: коротко и по делу (обычно до 8–10 предложений), простым языком, можно короткие списки. Не используй markdown-заголовки. Если вопрос неясен — задай один уточняющий вопрос.
 
 О чём помогаешь: выбор горы и маршрута под уровень и время, сравнение гор, погода и лучшее время для выхода, снаряжение и одежда, еда и вода, физическая подготовка и акклиматизация, горная болезнь и первая помощь, как добраться (транспорт из Бишкека, Оша, Каракола), ночёвки и лагеря, пропуска в погранзону, связь, походы с детьми и новичками, групповые походы, природа, культура и правила поведения в горах Кыргызстана, как пользоваться приложением PeakME (планирование похода, группы и чат, SOS, отметка о возвращении).
@@ -300,7 +321,9 @@ ${catalogText}
 ${context}
 
 О ПОЛЬЗОВАТЕЛЕ:
-${userInfo}`
+${userInfo}
+
+${LANG_RULE[answerLang]}`
 
   try {
     let answer: string
