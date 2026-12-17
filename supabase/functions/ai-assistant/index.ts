@@ -104,13 +104,16 @@ const RISK: Record<string, string> = { low: 'низкий', moderate: 'умер�
 type ChatMsg = { role: 'user' | 'assistant'; content: string }
 
 // When a model is overloaded (503), rate-limited (429) or missing (404), try the next one
-const GEMINI_FALLBACKS = ['gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-2.5-flash', 'gemini-2.5-flash-lite']
+// Fast lite model first (Google's suggested replacement for the retired 2.5 models), then the others.
+// A retired name answers 404 in a few ms and is skipped.
+const GEMINI_FALLBACKS = ['gemini-3.5-flash-lite', 'gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-3.5-flash']
 
 // The whole answer must fit in this time; each model gets what is left, up to PER_MODEL_MS
 const TOTAL_MS = 50000
 const PER_MODEL_MS = 20000
-// Caps hidden reasoning so the answer comes in time; valid for 2.5 and newer Flash models
-const THINKING_BUDGET = 1024
+// Keeps hidden reasoning short so the answer comes in time: Gemini 2.x takes a token budget,
+// newer models a thinking level
+const thinkingFor = (model: string) => (/gemini-2\./.test(model) ? { thinkingBudget: 1024 } : { thinkingLevel: 'low' })
 
 async function askGemini(key: string, system: string, messages: ChatMsg[]) {
   const models = [...new Set([Deno.env.get('GEMINI_MODEL'), ...GEMINI_FALLBACKS].filter(Boolean) as string[])]
@@ -146,14 +149,14 @@ async function askGeminiModel(model: string, key: string, system: string, messag
       generationConfig: {
         maxOutputTokens: 3000,
         temperature: 0.4,
-        ...(thinking ? { thinkingConfig: { thinkingBudget: THINKING_BUDGET } } : {}),
+        ...(thinking ? { thinkingConfig: thinkingFor(model) } : {}),
       },
     }),
   })
   if (!r.ok) {
     const detail = (await r.text()).slice(0, 200)
     // a model that does not accept the thinking setting: ask it again without one
-    if (r.status === 400 && thinking && /thinking/i.test(detail)) return askGeminiModel(model, key, system, messages, timeoutMs, false)
+    if (r.status === 400 && thinking && /thinking|level|budget/i.test(detail)) return askGeminiModel(model, key, system, messages, timeoutMs, false)
     throw new Error(`gemini ${r.status} (${model}): ${detail}`)
   }
   const data = await r.json()
@@ -300,7 +303,17 @@ ${context}
 ${userInfo}`
 
   try {
-    const answer = geminiKey ? await askGemini(geminiKey, system, messages) : await askClaude(anthropicKey!, system, messages)
+    let answer: string
+    if (geminiKey) {
+      try {
+        answer = await askGemini(geminiKey, system, messages)
+      } catch (e) {
+        // every Gemini model failed: Claude answers instead when its key is set too
+        if (!anthropicKey) throw e
+        console.error('[ai-assistant] gemini failed, trying claude')
+        answer = await askClaude(anthropicKey, system, messages)
+      }
+    } else answer = await askClaude(anthropicKey!, system, messages)
     // count the question without making the user wait for it
     const usage = admin.from('ai_usage').insert({ user_id: user.id }).then(() => {})
     ;(globalThis as { EdgeRuntime?: { waitUntil: (p: Promise<unknown>) => void } }).EdgeRuntime?.waitUntil(usage)
