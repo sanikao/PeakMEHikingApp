@@ -106,36 +106,56 @@ type ChatMsg = { role: 'user' | 'assistant'; content: string }
 // When a model is overloaded (503), rate-limited (429) or missing (404), try the next one
 const GEMINI_FALLBACKS = ['gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-2.5-flash', 'gemini-2.5-flash-lite']
 
+// The whole answer must fit in this time; each model gets what is left, up to PER_MODEL_MS
+const TOTAL_MS = 50000
+const PER_MODEL_MS = 20000
+// Caps hidden reasoning so the answer comes in time; valid for 2.5 and newer Flash models
+const THINKING_BUDGET = 1024
+
 async function askGemini(key: string, system: string, messages: ChatMsg[]) {
   const models = [...new Set([Deno.env.get('GEMINI_MODEL'), ...GEMINI_FALLBACKS].filter(Boolean) as string[])]
+  const deadline = Date.now() + TOTAL_MS
   let last = ''
   for (const model of models) {
+    const left = deadline - Date.now()
+    if (left < 3000) break
+    const started = Date.now()
     try {
-      return await askGeminiModel(model, key, system, messages)
+      const text = await askGeminiModel(model, key, system, messages, Math.min(PER_MODEL_MS, left))
+      console.log('[ai-assistant] answered by', model, 'in', Date.now() - started, 'ms')
+      return text
     } catch (e) {
       last = e instanceof Error ? e.message : String(e)
-      console.error('[ai-assistant]', last)
-      // overloaded, missing, slow or empty (e.g. thinking used up the token budget): try the next model
-      if (!/gemini (503|429|404|500)|gemini empty|timeout|aborted/i.test(last)) break
+      console.error('[ai-assistant]', model, 'after', Date.now() - started, 'ms:', last)
+      // overloaded, rate-limited, missing, slow, cut off or empty: try the next model
+      if (!/gemini (503|429|404|500|502|504)|gemini empty|timed? ?out|abort|network|connection/i.test(last)) break
     }
   }
   throw new Error(last || 'gemini failed')
 }
 
-async function askGeminiModel(model: string, key: string, system: string, messages: ChatMsg[]) {
+async function askGeminiModel(model: string, key: string, system: string, messages: ChatMsg[], timeoutMs: number, thinking = true): Promise<string> {
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-    signal: AbortSignal.timeout(25000),
+    signal: AbortSignal.timeout(timeoutMs),
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: system }] },
       contents: messages.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
-      // Flash models think before answering and the thinking counts against maxOutputTokens:
-      // leave room for it, the prompt keeps the visible answer short
-      generationConfig: { maxOutputTokens: 6000, temperature: 0.4 },
+      // thinking counts against maxOutputTokens: the budget leaves room for the short visible answer
+      generationConfig: {
+        maxOutputTokens: 3000,
+        temperature: 0.4,
+        ...(thinking ? { thinkingConfig: { thinkingBudget: THINKING_BUDGET } } : {}),
+      },
     }),
   })
-  if (!r.ok) throw new Error(`gemini ${r.status} (${model}): ${(await r.text()).slice(0, 200)}`)
+  if (!r.ok) {
+    const detail = (await r.text()).slice(0, 200)
+    // a model that does not accept the thinking setting: ask it again without one
+    if (r.status === 400 && thinking && /thinking/i.test(detail)) return askGeminiModel(model, key, system, messages, timeoutMs, false)
+    throw new Error(`gemini ${r.status} (${model}): ${detail}`)
+  }
   const data = await r.json()
   const cand = data.candidates?.[0]
   const text = (cand?.content?.parts ?? [])
