@@ -154,7 +154,8 @@ export default function Assistant({ mountainId = 'uchitel', day, intent }: { mou
           )}
           {typing && (
             <AIBubble>
-              <div className="flex h-10 w-fit items-center gap-1 rounded-[20px] rounded-tl-[6px] bg-surface px-4 ring-1 ring-hair" aria-label="ИИ печатает">
+              <div className="flex h-10 w-fit items-center gap-1 rounded-[20px] rounded-tl-[6px] bg-surface px-4 ring-1 ring-hair" aria-label="ИИ думает">
+                <span className="mr-1.5 text-[13px] text-ink-2">Смотрю прогноз и маршрут</span>
                 {[0, 1, 2].map((i) => (
                   <span key={i} className="size-1.5 animate-[pulseDot_1s_ease-in-out_infinite] rounded-full bg-ink-2" style={{ animationDelay: `${i * 0.15}s` }} />
                 ))}

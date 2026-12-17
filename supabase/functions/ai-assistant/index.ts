@@ -1,7 +1,7 @@
 // PeakME AI assistant: answers hiking questions with the mountain, a live forecast
 // (Open-Meteo) and the user's plan as context. The model key lives only in Supabase secrets:
 //   GEMINI_API_KEY (free tier available)  or  ANTHROPIC_API_KEY
-// Optional: GEMINI_MODEL (default gemini-flash-latest), ANTHROPIC_MODEL (default claude-haiku-5-5),
+// Optional: GEMINI_MODEL (tried first, then the fallbacks below), ANTHROPIC_MODEL (default claude-haiku-5-5),
 //           AI_DAILY_LIMIT (default 30 questions per user per day).
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
@@ -43,7 +43,13 @@ type Daily = {
   sunset: string[]
 }
 
+// Forecasts change slowly: keep them for 30 minutes while the function instance is warm
+const forecastCache = new Map<string, { at: number; data: Daily }>()
+
 async function forecast(lat: number, lon: number, elevation: number): Promise<Daily | null> {
+  const key = `${lat},${lon},${elevation}`
+  const hit = forecastCache.get(key)
+  if (hit && Date.now() - hit.at < 30 * 60 * 1000) return hit.data
   const p = new URLSearchParams({
     latitude: String(lat),
     longitude: String(lon),
@@ -54,9 +60,11 @@ async function forecast(lat: number, lon: number, elevation: number): Promise<Da
     wind_speed_unit: 'ms',
   })
   try {
-    const r = await fetch(`https://api.open-meteo.com/v1/forecast?${p}`)
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?${p}`, { signal: AbortSignal.timeout(6000) })
     if (!r.ok) return null
-    return ((await r.json()) as { daily: Daily }).daily
+    const data = ((await r.json()) as { daily: Daily }).daily
+    forecastCache.set(key, { at: Date.now(), data })
+    return data
   } catch {
     return null
   }
@@ -77,9 +85,27 @@ const RISK: Record<string, string> = { low: 'низкий', moderate: 'умер�
 
 type ChatMsg = { role: 'user' | 'assistant'; content: string }
 
+// When a model is overloaded (503), rate-limited (429) or missing (404), try the next one
+const GEMINI_FALLBACKS = ['gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-2.5-flash', 'gemini-2.5-flash-lite']
+
 async function askGemini(key: string, system: string, messages: ChatMsg[]) {
-  const model = Deno.env.get('GEMINI_MODEL') || 'gemini-flash-latest'
+  const models = [...new Set([Deno.env.get('GEMINI_MODEL'), ...GEMINI_FALLBACKS].filter(Boolean) as string[])]
+  let last = ''
+  for (const model of models) {
+    try {
+      return await askGeminiModel(model, key, system, messages)
+    } catch (e) {
+      last = e instanceof Error ? e.message : String(e)
+      console.error('[ai-assistant]', last)
+      if (!/gemini (503|429|404|500)|timeout|aborted/i.test(last)) break
+    }
+  }
+  throw new Error(last || 'gemini failed')
+}
+
+async function askGeminiModel(model: string, key: string, system: string, messages: ChatMsg[]) {
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+    signal: AbortSignal.timeout(25000),
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
     body: JSON.stringify({
@@ -88,7 +114,7 @@ async function askGemini(key: string, system: string, messages: ChatMsg[]) {
       generationConfig: { maxOutputTokens: 1200, temperature: 0.4 },
     }),
   })
-  if (!r.ok) throw new Error(`gemini ${r.status}: ${(await r.text()).slice(0, 300)}`)
+  if (!r.ok) throw new Error(`gemini ${r.status} (${model}): ${(await r.text()).slice(0, 200)}`)
   const data = await r.json()
   const text = (data.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? '').join('').trim()
   if (!text) throw new Error('gemini empty answer')
@@ -98,6 +124,7 @@ async function askGemini(key: string, system: string, messages: ChatMsg[]) {
 async function askClaude(key: string, system: string, messages: ChatMsg[]) {
   const model = Deno.env.get('ANTHROPIC_MODEL') || 'claude-haiku-5-5'
   const r = await fetch('https://api.anthropic.com/v1/messages', {
+    signal: AbortSignal.timeout(25000),
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
     body: JSON.stringify({ model, max_tokens: 1200, temperature: 0.4, system, messages }),
@@ -143,17 +170,16 @@ Deno.serve(async (req) => {
   const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
   const limit = Number(Deno.env.get('AI_DAILY_LIMIT') || 30)
   const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString()
-  const { count } = await admin.from('ai_usage').select('id', { count: 'exact', head: true }).eq('user_id', user.id).gte('created_at', since)
-  if ((count ?? 0) >= limit) return json({ error: 'limit_reached', limit }, 429)
-
-  // Context: mountain, routes, user's level and plan, live forecast
+  // Context: mountain, routes, user's level and plan, live forecast (queries run together)
   const mountainId = typeof body.mountainId === 'string' ? body.mountainId : 'uchitel'
-  const [{ data: m }, { data: routes }, { data: profile }, { data: plans }] = await Promise.all([
+  const [{ count }, { data: m }, { data: routes }, { data: profile }, { data: plans }] = await Promise.all([
+    admin.from('ai_usage').select('id', { count: 'exact', head: true }).eq('user_id', user.id).gte('created_at', since),
     userDb.from('mountains').select('*').eq('id', mountainId).maybeSingle(),
     userDb.from('mountain_routes').select('name, distance_km, duration_label, elevation_gain_m, difficulty').eq('mountain_id', mountainId).order('sort_order'),
     userDb.from('profiles').select('full_name, experience_level').eq('id', user.id).maybeSingle(),
     userDb.from('hiking_plans').select('mountain_id, start_date, expected_return_at').eq('user_id', user.id).in('status', ['planned', 'active']).order('start_date').limit(3),
   ])
+  if ((count ?? 0) >= limit) return json({ error: 'limit_reached', limit }, 429)
 
   let context = 'Данных о горе нет.'
   if (m) {
@@ -199,7 +225,9 @@ ${userInfo}`
 
   try {
     const answer = geminiKey ? await askGemini(geminiKey, system, messages) : await askClaude(anthropicKey!, system, messages)
-    await admin.from('ai_usage').insert({ user_id: user.id })
+    // count the question without making the user wait for it
+    const usage = admin.from('ai_usage').insert({ user_id: user.id }).then(() => {})
+    ;(globalThis as { EdgeRuntime?: { waitUntil: (p: Promise<unknown>) => void } }).EdgeRuntime?.waitUntil(usage)
     return json({ answer, left: Math.max(0, limit - (count ?? 0) - 1) })
   } catch (e) {
     console.error('[ai-assistant]', e instanceof Error ? e.message : e)
